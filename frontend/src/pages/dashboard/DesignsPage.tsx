@@ -267,7 +267,7 @@ export default function DesignsPage({ starred = false }: { starred?: boolean }) 
 
       <ConfirmDialog
         open={folderToDelete !== null}
-        title={msg('Delete “{title}”?', { title: folderToDelete?.name ?? '' })}
+        title={msg('Delete folder “{title}”?', { title: folderToDelete?.name ?? '' })}
         description={msg("The designs and folders inside move up to the parent folder. Nothing is deleted.")}
         confirmLabel={msg("Delete folder")}
         tone="danger"

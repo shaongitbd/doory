@@ -44,7 +44,7 @@ export function FolderCard({ folder, onRename, onDelete, onDropDesigns }: Folder
         {renaming ? (
           <InlineRename
             value={folder.name}
-            label={msg('Rename {title}', { title: folder.name })}
+            label={msg('Rename folder {title}', { title: folder.name })}
             maxLength={80}
             onCommit={(next) => {
               setRenaming(false)
@@ -61,7 +61,7 @@ export function FolderCard({ folder, onRename, onDelete, onDropDesigns }: Folder
           {folder.design_count} {folder.design_count === 1 ? msg('design') : msg('designs')}
         </span>
       </div>
-      <Menu label={msg('Actions for {title}', { title: folder.name })} placement="bottom-end" trigger={<IconButton size="sm" label={msg('More actions for {title}', { title: folder.name })} icon={<MoreHorizontal size={18} />} />}>
+      <Menu label={msg('Actions for folder {title}', { title: folder.name })} placement="bottom-end" trigger={<IconButton size="sm" label={msg('More actions for folder {title}', { title: folder.name })} icon={<MoreHorizontal size={18} />} />}>
         <MenuItem icon={<Pencil size={16} />} onSelect={() => setRenaming(true)}>
           {msg("Rename")}</MenuItem>
         <MenuItem icon={<Trash2 size={16} />} danger onSelect={() => onDelete(folder)}>
