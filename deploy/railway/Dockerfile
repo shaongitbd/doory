@@ -27,9 +27,12 @@ COPY --from=web /etc/nginx/snippets/security-headers.conf /etc/nginx/snippets/se
 COPY --from=web /etc/nginx/templates/default.conf.template /etc/nginx/doory-site.conf
 
 # The release's own site config, pointed at localhost instead of the compose network and at /app/media instead of
-# the web container's read-only copy of the volume. The checks fail the build if a later release moves these lines.
+# the web container's read-only copy of the volume. Railway's edge proxies connect from 100.64.0.0/10, so that range
+# is trusted too: nginx then takes the client address the edge put in X-Forwarded-For, and rate limiting sees each
+# visitor instead of the proxy. The checks fail the build if a later release moves these lines.
 RUN sed -i \
         -e '/^resolver /d' \
+        -e 's#^set_real_ip_from 10.0.0.0/8;#set_real_ip_from 10.0.0.0/8;\nset_real_ip_from 100.64.0.0/10;#' \
         -e 's/server doory-api:8000 resolve;/server 127.0.0.1:8000;/' \
         -e 's/server doory-realtime:8001 resolve;/server 127.0.0.1:8001;/' \
         -e 's/server doory-mcp:8002 resolve;/server 127.0.0.1:8002;/' \
@@ -38,7 +41,8 @@ RUN sed -i \
     && ! grep -nE 'NGINX_RESOLVER|doory-(api|realtime|mcp):|/srv/media' /etc/nginx/doory-site.conf \
     && grep -q 'server 127.0.0.1:8000;' /etc/nginx/doory-site.conf \
     && grep -q 'server 127.0.0.1:8001;' /etc/nginx/doory-site.conf \
-    && grep -q 'alias /app/media/;' /etc/nginx/doory-site.conf
+    && grep -q 'alias /app/media/;' /etc/nginx/doory-site.conf \
+    && grep -q '^set_real_ip_from 100.64.0.0/10;' /etc/nginx/doory-site.conf
 
 COPY --chmod=a+rX deploy/railway/nginx.conf /etc/nginx/doory.conf
 COPY --chmod=a+rx deploy/railway/start.sh /app/railway-start.sh
