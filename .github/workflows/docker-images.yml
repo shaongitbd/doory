@@ -153,7 +153,10 @@ jobs:
           context: .
           file: deploy/railway/Dockerfile
           platforms: ${{ inputs.platforms }}
-          build-args: DOORY_VERSION=${{ steps.base.outputs.tag }}
+          # No ffmpeg in a published image: it would redistribute a GPL program (THIRD_PARTY.md, like the backend).
+          build-args: |
+            DOORY_VERSION=${{ steps.base.outputs.tag }}
+            INSTALL_FFMPEG=false
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
