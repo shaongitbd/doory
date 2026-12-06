@@ -224,3 +224,23 @@ def test_verifier_transport_has_a_short_timeout():
     with mock.patch("google.auth.transport.requests.Request.__call__", return_value="ok") as parent:
         transport("https://example.test/certs")
     assert parent.call_args.args[-1] == google.REQUEST_TIMEOUT_SECONDS
+
+
+# --- closed sign-up -------------------------------------------------------------------------------
+
+
+def test_closed_signup_refuses_a_new_google_user(client, settings):
+    settings.SIGNUP_ENABLED = False
+    res = sign_in(client, identity())
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "signup_closed"
+    assert not User.objects.exists()
+
+
+def test_closed_signup_still_lets_an_existing_account_use_google(client, settings, make_user):
+    make_user(is_email_verified=True)
+    settings.SIGNUP_ENABLED = False
+    res = sign_in(client, identity())
+    assert res.status_code == 200
+    assert res.json()["created"] is False
+    assert User.objects.get().google_sub == "google-sub-1"

@@ -285,3 +285,24 @@ def test_use_unpublished_or_unknown_template_is_404(auth_client):
 def test_use_rejects_get(auth_client):
     make_template("Solo")
     assert auth_client.get(reverse("template-use", args=["solo"])).status_code == 405
+
+
+# --- GUEST_ACCESS_ENABLED=false: the gallery is for signed-in people -------------------------------
+
+
+@pytest.fixture
+def private_gallery(settings):
+    settings.GUEST_ACCESS_ENABLED = False
+    return make_template("Poster")
+
+
+def test_without_guest_access_the_gallery_needs_a_sign_in(client, private_gallery):
+    for url in (LIST, CATEGORIES, f"{LIST}{private_gallery.slug}/"):
+        assert client.get(url).status_code in (401, 403), url
+
+
+def test_without_guest_access_signed_in_people_still_see_the_gallery(client, private_gallery, user):
+    client.force_login(user)
+    assert slugs(client.get(LIST)) == [private_gallery.slug]
+    assert client.get(CATEGORIES).status_code == 200
+    assert client.get(f"{LIST}{private_gallery.slug}/").status_code == 200

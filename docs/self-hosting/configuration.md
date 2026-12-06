@@ -202,6 +202,18 @@ See [oidc.md](../integrations/oidc.md).
 | `OIDC_SCOPES` | `openid email profile` | Scopes to ask for. Must include `openid` |
 | `OIDC_TRUST_EMAIL` | `false` | Take the provider's word that it has verified an email address: a first sign-in then uses an existing account with the same address (never a staff account), and a new account starts with its address verified. Off, people connect their existing account from Settings, and a new account gets the usual verification email |
 
+## Who may use the site
+
+Both settings are on by default. Turned off together they make a private instance, for a team or a hosting service:
+visitors sign in before they see anything but the sign-in page, and only staff add people.
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `SIGNUP_ENABLED` | `true` | `false`: nobody gets a new account on their own, from the sign-up form or from a first Google or OIDC sign-in. Existing accounts still sign in. Staff add people in the admin (`/admin/`, Users > Add user) |
+| `GUEST_ACCESS_ENABLED` | `true` | `false`: visitors sign in before they use the editor or browse the template gallery, the home page opens the dashboard, and there is no sitemap. Share links still open for the people they were sent to |
+| `DJANGO_SUPERUSER_EMAIL` | | With `DJANGO_SUPERUSER_PASSWORD`: the API creates this admin account when it starts, after the migrations. An account that already exists is left as it is, password included |
+| `DJANGO_SUPERUSER_PASSWORD` | | The password of that first admin account. Change it after signing in |
+
 ## Stock media
 
 See [stock-media.md](../integrations/stock-media.md).

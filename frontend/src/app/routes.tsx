@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, type RouteObject } from 'react-router-dom'
+import { GuestGate } from '@/features/auth/GuestGate'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { LocaleView } from '@/i18n/LocaleView'
 import { PageLoader } from './PageLoader'
@@ -46,15 +47,21 @@ export const routes: RouteObject[] = [
     errorElement: localizedView(() => <RouteErrorPage />),
     children: [
       {
-        element: localizedView(() => <MarketingLayout />),
+        // Open to visitors unless the server turns guest access off (a private instance).
+        element: localizedView(() => <GuestGate />),
         children: [
-          { index: true, element: localizedView(() => <LandingPage />) },
-          { path: 'templates', element: localizedView(() => <TemplatesPage />) },
-          { path: 'templates/:slug', element: localizedView(() => <TemplateDetailPage />) },
-          { path: 'features', element: localizedView(() => <FeaturesPage />) },
-          { path: 'faq', element: localizedView(() => <FaqPage />) },
-          { path: 'contact', element: localizedView(() => <ContactPage />) },
-          { path: '*', element: localizedView(() => <NotFoundPage />) },
+          {
+            element: localizedView(() => <MarketingLayout />),
+            children: [
+              { index: true, element: localizedView(() => <LandingPage />) },
+              { path: 'templates', element: localizedView(() => <TemplatesPage />) },
+              { path: 'templates/:slug', element: localizedView(() => <TemplateDetailPage />) },
+              { path: 'features', element: localizedView(() => <FeaturesPage />) },
+              { path: 'faq', element: localizedView(() => <FaqPage />) },
+              { path: 'contact', element: localizedView(() => <ContactPage />) },
+              { path: '*', element: localizedView(() => <NotFoundPage />) },
+            ],
+          },
         ],
       },
       {
@@ -67,8 +74,13 @@ export const routes: RouteObject[] = [
           { path: 'verify-email', element: localizedView(() => <VerifyEmailPage />) },
         ],
       },
-      { path: 'create', element: localizedView(() => page(<CreatePage />)) },
-      { path: 'local/:localId', element: localizedView(() => page(<LocalEditorPage />)) },
+      {
+        element: localizedView(() => <GuestGate waitForSession />),
+        children: [
+          { path: 'create', element: localizedView(() => page(<CreatePage />)) },
+          { path: 'local/:localId', element: localizedView(() => page(<LocalEditorPage />)) },
+        ],
+      },
       { path: 's/:token', element: localizedView(() => page(<SharedDesignPage />)) },
       { element: localizedView(() => <RequireAuth keepOpenWhenSessionEnds />), children: [{ path: 'design/:id', element: localizedView(() => page(<DesignEditorPage />)) }] },
       {

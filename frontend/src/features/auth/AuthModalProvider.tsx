@@ -5,6 +5,7 @@ import { Dialog, Tab, TabList, TabPanel, Tabs } from '@/ui'
 import { useAuth } from './AuthProvider'
 import { LoginForm } from './LoginForm'
 import { SignupForm } from './SignupForm'
+import { signupOpen } from './siteAccess'
 import styles from './AuthModal.module.css'
 
 export type AuthModalReason = AccountReason | 'generic' | 'session-expired'
@@ -34,7 +35,7 @@ const COPY: Record<AuthModalReason, { title: string; description: string }> = {
 }
 
 export function AuthModalProvider({ children }: { children: ReactNode }) {
-  const { status, lostSession } = useAuth()
+  const { status, lostSession, config } = useAuth()
   const [state, setState] = useState<{ open: boolean; reason: AuthModalReason; tab: AuthTab }>({ open: false, reason: 'generic', tab: 'signup' })
   const resolvers = useRef<Array<(ok: boolean) => void>>([])
 
@@ -67,6 +68,11 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
         {lostSession ? (
           <div className={styles.panel}>
             <LoginForm onSuccess={() => settle(true)} lockedEmail={lostSession.email} expectUserId={lostSession.id} lockedSso={!lostSession.hasPassword && lostSession.ssoLinked} />
+          </div>
+        ) : !signupOpen(config) ? (
+          // SIGNUP_ENABLED=false: there is nothing to sign up for, only existing accounts to log in to.
+          <div className={styles.panel}>
+            <LoginForm onSuccess={() => settle(true)} onNavigate={() => settle(false)} />
           </div>
         ) : (
           <Tabs key={`${state.reason}-${state.tab}`} defaultValue={state.tab}>

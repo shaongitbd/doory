@@ -192,6 +192,14 @@ OIDC_BUTTON_LABEL = env("OIDC_BUTTON_LABEL", default="Sign in with SSO")
 OIDC_BUTTON_ICON = env("OIDC_BUTTON_ICON", default="")
 OIDC_SCOPES = env("OIDC_SCOPES", default="openid email profile")
 OIDC_TRUST_EMAIL = env.bool("OIDC_TRUST_EMAIL", default=False)
+
+# ---- Who may use the site (both on by default; off together they make a private instance) ----
+# SIGNUP_ENABLED=false: no new accounts, from the sign-up form or from a first Google/OIDC sign-in; existing
+# accounts still sign in, and staff add people in the admin (Users > Add user).
+SIGNUP_ENABLED = env.bool("SIGNUP_ENABLED", default=True)
+# GUEST_ACCESS_ENABLED=false: visitors sign in before they can use the editor or browse the template gallery,
+# and there is no sitemap. Share links still open for the people they were sent to.
+GUEST_ACCESS_ENABLED = env.bool("GUEST_ACCESS_ENABLED", default=True)
 UNSPLASH_ACCESS_KEY = env("UNSPLASH_ACCESS_KEY", default="")
 PEXELS_API_KEY = env("PEXELS_API_KEY", default="")
 PIXABAY_API_KEY = env("PIXABAY_API_KEY", default="")
