@@ -67,14 +67,20 @@ if [ -n "${DJANGO_SUPERUSER_EMAIL:-}" ] && [ -n "${DJANGO_SUPERUSER_PASSWORD:-}"
     ) &
 fi
 
+stopping=false
 stop_all() {
     kill -TERM "${pids[@]}" 2>/dev/null || true
 }
-trap stop_all TERM INT
+trap 'stopping=true; stop_all' TERM INT
 
 status=0
 wait -n "${pids[@]}" || status=$?
-echo "A Doory process stopped (status ${status}); stopping the others." >&2
-stop_all
+if [ "$stopping" = "false" ]; then
+    echo "A Doory process stopped (status ${status}); stopping the others." >&2
+    stop_all
+fi
 wait "${pids[@]}" 2>/dev/null || true
+if [ "$stopping" = "true" ]; then
+    exit 0
+fi
 exit "$(( status == 0 ? 1 : status ))"
