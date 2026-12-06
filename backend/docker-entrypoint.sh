@@ -83,6 +83,17 @@ seed_templates() {
     python manage.py seed_templates || echo "Template seeding failed; the server starts anyway. Run 'manage.py seed_templates' again later." >&2
 }
 
+# The first admin account, from DJANGO_SUPERUSER_EMAIL and DJANGO_SUPERUSER_PASSWORD (useful when sign-up is closed
+# with SIGNUP_ENABLED=false). Nothing happens when that account already exists; its password is not changed.
+create_admin() {
+    if [ -z "${DJANGO_SUPERUSER_EMAIL:-}" ] || [ -z "${DJANGO_SUPERUSER_PASSWORD:-}" ]; then
+        return 0
+    fi
+    if python manage.py createsuperuser --noinput >/dev/null 2>&1; then
+        echo "Created the admin account ${DJANGO_SUPERUSER_EMAIL}."
+    fi
+}
+
 import_size_presets() {
     if ! python manage.py help import_size_presets >/dev/null 2>&1; then
         return 0
@@ -98,6 +109,7 @@ if [ "${1:-}" = "gunicorn" ]; then
     wait_for_database
     python manage.py migrate --noinput
     python manage.py createcachetable
+    create_admin
     python manage.py collectstatic --noinput
     if [ "${DOORY_SYNC_FONTS:-false}" = "true" ]; then
         sync_fonts_once

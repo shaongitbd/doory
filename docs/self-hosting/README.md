@@ -49,7 +49,11 @@ and size presets.
 | Reset an admin's password | `docker compose exec api python manage.py changepassword you@example.com` |
 | Make an existing account an admin | `docker compose exec api python manage.py shell -c "from django.contrib.auth import get_user_model as g; u = g().objects.get(email='you@example.com'); u.is_staff = u.is_superuser = True; u.save()"` |
 
-Without Docker, run the same commands with the `manage` helper from [manual.md](manual.md).
+Without Docker, run the same commands with the `manage` helper from [manual.md](manual.md). Or set
+`DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD`: the API then creates that admin account when it starts.
+
+To run a private instance, where people sign in before they see anything and only staff add accounts, set
+`SIGNUP_ENABLED=false` and `GUEST_ACCESS_ENABLED=false` ([configuration.md](configuration.md#who-may-use-the-site)).
 
 ## Scheduled tasks
 

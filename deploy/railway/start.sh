@@ -52,7 +52,8 @@ nginx -c /etc/nginx/doory.conf -g 'daemon off;' &
 pids+=($!)
 
 # The first admin account, from DJANGO_SUPERUSER_EMAIL and DJANGO_SUPERUSER_PASSWORD, once the API answers (after
-# the migrations). Nothing happens when the account already exists.
+# the migrations). Nothing happens when the account already exists. Backend images after 0.3.1 do this in their
+# own entrypoint; this loop is for building on 0.3.1 and can go once DOORY_VERSION is past it.
 if [ -n "${DJANGO_SUPERUSER_EMAIL:-}" ] && [ -n "${DJANGO_SUPERUSER_PASSWORD:-}" ]; then
     (
         for _ in $(seq 1 360); do

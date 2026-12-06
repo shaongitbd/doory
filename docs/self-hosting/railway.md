@@ -41,6 +41,10 @@ on the Doory service; add it there and redeploy.
 - **One replica:** the volume belongs to one container, and live editing runs one worker. That is enough for a team;
   for more, see [realtime.md](realtime.md).
 - **MCP server:** set `MCP_ENABLED=true`; it is then served at `/mcp` like in the Docker setup ([mcp.md](mcp.md)).
+- **Private instance:** set `SIGNUP_ENABLED=false` and `GUEST_ACCESS_ENABLED=false` so people sign in before they see
+  anything and only admins add accounts ([configuration.md](configuration.md#who-may-use-the-site)).
+- **Ready-made image:** from the release after 0.3.1, the same one-container image is published as
+  `ghcr.io/shaongitbd/doory`, for hosts that run a single published image.
 - **Client addresses:** the image trusts Railway's proxy range (`100.64.0.0/10`) for `X-Forwarded-For`, so rate limits
   apply to each visitor rather than to Railway's proxy.
 
