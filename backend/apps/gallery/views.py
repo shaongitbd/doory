@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.conf import settings
 from django.db.models import Count, Q
 from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
@@ -24,10 +25,14 @@ def published_templates():
 
 
 class PublicCatalogView:
-    """Gallery reads are identical for everyone: no session lookup (so responses stay cacheable)."""
+    """Gallery reads are identical for everyone: no session lookup (so responses stay cacheable). With
+    GUEST_ACCESS_ENABLED off the gallery is for signed-in people only, like the rest of a private instance."""
 
-    authentication_classes: list = []
-    permission_classes = [AllowAny]
+    def get_authenticators(self):
+        return [] if settings.GUEST_ACCESS_ENABLED else super().get_authenticators()
+
+    def get_permissions(self):
+        return [AllowAny()] if settings.GUEST_ACCESS_ENABLED else [IsAuthenticated()]
 
 
 class TemplateCategoryListView(PublicCatalogView, generics.ListAPIView):

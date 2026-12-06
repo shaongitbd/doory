@@ -876,3 +876,18 @@ def test_google_proving_the_address_drops_an_unproven_oidc_account(client, provi
         verify.return_value = GoogleIdentity(sub="g-1", email="ada@example.com", name="Ada")
         assert client.post(GOOGLE, {"credential": "x"}, format="json").status_code == 200
     assert not OidcIdentity.objects.exists()
+
+
+def test_closed_signup_sends_a_new_user_back_with_signup_closed(client, provider, settings):
+    settings.SIGNUP_ENABLED = False
+    assert sso_error(sign_in(client, provider)) == "signup_closed"
+    assert not User.objects.exists()
+    assert signed_in_email(client) is None
+
+
+def test_closed_signup_lets_a_returning_user_in(client, provider, settings):
+    sign_in(client, provider)
+    client.post(LOGOUT)
+    settings.SIGNUP_ENABLED = False
+    sign_in(client, provider)
+    assert signed_in_email(client) == "ada@example.com"

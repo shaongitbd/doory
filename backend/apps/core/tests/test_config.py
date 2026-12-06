@@ -48,6 +48,8 @@ def test_config_is_public_and_has_the_documented_shape(api):
         "mcp",
         "ai_providers",
         "image_optimize",
+        "signup",
+        "guest_access",
     }
     assert set(body["ai"]) == {"user_providers", "offsite_notice", "background_removal"}
     assert body["exports"] == {"filename_style": "simple", "filename_timestamp": False}
@@ -283,3 +285,13 @@ def test_image_optimize_without_optimizers(api, settings):
     settings.IMAGE_OPTIMIZERS = []
     body = api.get(URL).json()["features"]["image_optimize"]
     assert body["optimizers"] == [] and body["default"] is None
+
+
+def test_signup_and_guest_access_are_on_by_default(api):
+    assert (features(api)["signup"], features(api)["guest_access"]) == (True, True)
+
+
+def test_a_private_instance_says_so(api, settings):
+    settings.SIGNUP_ENABLED = False
+    settings.GUEST_ACCESS_ENABLED = False
+    assert (features(api)["signup"], features(api)["guest_access"]) == (False, False)

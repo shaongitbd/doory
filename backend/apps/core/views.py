@@ -50,6 +50,10 @@ _CONFIG_SCHEMA = inline_serializer(
                 "realtime": serializers.BooleanField(),
                 "mcp": serializers.BooleanField(),
                 "ai_providers": serializers.BooleanField(),
+                "signup": serializers.BooleanField(help_text="New accounts may be created (SIGNUP_ENABLED)."),
+                "guest_access": serializers.BooleanField(
+                    help_text="Visitors may use the editor and gallery signed out (GUEST_ACCESS_ENABLED)."
+                ),
                 "image_optimize": inline_serializer(
                     "AppConfigImageOptimize",
                     {
@@ -190,6 +194,8 @@ def config(request):
                 "mcp": settings.MCP_ENABLED,
                 "ai_providers": has_server_options(),
                 "image_optimize": image_optimize_config(),
+                "signup": settings.SIGNUP_ENABLED,
+                "guest_access": settings.GUEST_ACCESS_ENABLED,
             },
             "exports": {
                 "filename_style": settings.EXPORT_FILENAME_STYLE,

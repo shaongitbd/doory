@@ -21,6 +21,13 @@ from .serializers import clean_display_name
 AVATAR_SIZE = 512
 AVATAR_MAX_PIXELS = 16_000_000  # a 5 MB PNG can hold far more pixels than we want to decode
 
+SIGNUP_CLOSED = "signup_closed"
+
+
+def signup_closed() -> ApiError:
+    """With SIGNUP_ENABLED off, nobody gets a new account on their own; staff add people in the admin."""
+    return ApiError(SIGNUP_CLOSED, "Sign-up is closed on this site. Ask an administrator for an account.")
+
 
 def build_avatar(upload, *, max_bytes: int) -> bytes:
     """Validate an uploaded image by decoding it, then return a centre-cropped 512 px square WebP."""
@@ -81,6 +88,8 @@ def _link_or_create(identity: GoogleIdentity) -> tuple[User, bool]:
             revoke_all_tokens(user)  # and so may any token made with it
         return user, False
 
+    if not settings.SIGNUP_ENABLED:
+        raise signup_closed()
     user = User.objects.create_user(
         identity.email,
         None,
@@ -150,6 +159,8 @@ def _oidc_find_link_or_create(claims: OidcClaims) -> tuple[User, bool]:
         OidcIdentity.objects.create(user=user, issuer=claims.issuer, subject=claims.subject)
         return user, False
 
+    if not settings.SIGNUP_ENABLED:
+        raise OidcError(SIGNUP_CLOSED, "OIDC sign-in would create an account, and sign-up is closed.")
     # The provider's word for the address counts only with OIDC_TRUST_EMAIL; otherwise the usual
     # verification email proves it.
     user = User.objects.create_user(

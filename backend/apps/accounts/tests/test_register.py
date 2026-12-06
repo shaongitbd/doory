@@ -179,3 +179,12 @@ def test_registered_user_can_log_in_again(client):
     register(client)
     other = login_as("ada@example.com")
     assert other.get(ME).json()["user"]["email"] == "ada@example.com"
+
+
+def test_register_is_refused_when_signup_is_closed(client, settings):
+    settings.SIGNUP_ENABLED = False
+    res = register(client)
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "signup_closed"
+    assert not User.objects.exists()
+    assert not mail.outbox

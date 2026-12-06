@@ -60,6 +60,7 @@ from .services import (
     replace_avatar,
     sign_in_with_google,
     sign_in_with_oidc,
+    signup_closed,
 )
 from .tokens import (
     decode_uid,
@@ -106,6 +107,8 @@ class RegisterView(AuthView):
     serializer_class = RegisterSerializer
 
     def post(self, request):
+        if not settings.SIGNUP_ENABLED:
+            raise signup_closed()
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data

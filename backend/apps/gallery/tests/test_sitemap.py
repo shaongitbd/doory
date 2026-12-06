@@ -44,3 +44,8 @@ class TestSitemap:
 
     def test_only_get_is_allowed(self, client):
         assert client.post("/sitemap.xml").status_code == 405
+
+    def test_a_private_instance_has_no_sitemap(self, client, settings):
+        settings.GUEST_ACCESS_ENABLED = False
+        make_template("Summer Sale")
+        assert client.get("/sitemap.xml").status_code == 404

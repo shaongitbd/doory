@@ -10,7 +10,7 @@ from __future__ import annotations
 from xml.sax.saxutils import escape
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse
+from django.http import Http404, HttpRequest, HttpResponse
 from django.views.decorators.http import require_GET
 
 from .models import Template
@@ -21,6 +21,8 @@ STATIC_PAGES = ("/", "/features", "/faq", "/contact", "/templates")
 
 @require_GET
 def sitemap(request: HttpRequest) -> HttpResponse:
+    if not settings.GUEST_ACCESS_ENABLED:  # a private instance has nothing for search engines
+        raise Http404
     base = settings.SITE_URL.rstrip("/")
     entries = [(f"{base}{path}", None) for path in STATIC_PAGES]
     published = Template.objects.filter(is_published=True).order_by("slug").values_list("slug", "updated_at")
