@@ -28,6 +28,7 @@ The browser only ever talks to one address, so you don't need CORS or extra subd
 
 - **[Docker](docker.md):** the quickest way, with every part in `docker-compose.yml`.
 - **[Without Docker](manual.md):** Debian or Ubuntu with systemd and nginx, using the files in [`deploy/`](../../deploy).
+- **[Railway](railway.md):** a hosted install from the Railway template, with Railway's PostgreSQL.
 
 Either way, next:
 

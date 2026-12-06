@@ -50,8 +50,9 @@ COPY --chmod=a+rx deploy/railway/start.sh /app/railway-start.sh
 # doory user makes its own at start.
 RUN mkdir -p /tmp/nginx && nginx -t -c /etc/nginx/doory.conf && rm -rf /tmp/nginx
 
-# Starts as root only to hand the volume (mounted root-owned) to the doory user, then drops to it.
+# Two API workers keep the four servers within 1 GB of memory (Railway's trial limit).
 ENV WEB_CONCURRENCY=2
 EXPOSE 8080
+# Starts as root only to hand the volume (mounted root-owned) to the doory user, then drops to it.
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/railway-start.sh"]
 CMD []
