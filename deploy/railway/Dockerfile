@@ -42,8 +42,9 @@ RUN sed -i \
 
 COPY --chmod=a+rX deploy/railway/nginx.conf /etc/nginx/doory.conf
 COPY --chmod=a+rx deploy/railway/start.sh /app/railway-start.sh
-# The check runs as root and creates nginx's temp folders; remove them so the doory user makes its own at start.
-RUN nginx -t -c /etc/nginx/doory.conf && rm -rf /tmp/nginx
+# The check runs as root and creates nginx's temp folders (nginx makes them, not their parent); remove them so the
+# doory user makes its own at start.
+RUN mkdir -p /tmp/nginx && nginx -t -c /etc/nginx/doory.conf && rm -rf /tmp/nginx
 
 # Starts as root only to hand the volume (mounted root-owned) to the doory user, then drops to it.
 ENV WEB_CONCURRENCY=2
