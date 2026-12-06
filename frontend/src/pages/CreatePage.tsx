@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { EditorProblemPage, EditorSkeleton } from '@/features/editor/EditorStates'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { signupOpen } from '@/features/auth/siteAccess'
 import { resolveCreateSpec, type CreateSpec, type TemplateSpec } from '@/features/presets'
 import { designsApi, templatesApi } from '@/lib/api'
 import { getSizePresets, sizePresetsReady } from '@/lib/sizePresets'
@@ -21,7 +22,7 @@ export default function CreatePage() {
   usePageMeta({ title: msg("Creating your design"), noindex: true })
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const { status } = useAuth()
+  const { status, config } = useAuth()
   const started = useRef(false)
   const [failure, setFailure] = useState<'template-missing' | 'storage-full' | 'error' | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -54,7 +55,9 @@ export default function CreatePage() {
         title={msg("Your browser is out of space")}
         description={msg("Doory couldn’t store a new design here. Free up some space, or sign up to keep designs in your account instead.")}
         role="alert"
-        action={<Button onClick={() => navigate('/signup')}>{msg("Create a free account")}</Button>}
+        action={signupOpen(config)
+          ? <Button onClick={() => navigate('/signup')}>{msg("Create a free account")}</Button>
+          : <Button onClick={() => navigate('/login')}>{msg("Log in")}</Button>}
       />
     )
   }

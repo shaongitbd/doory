@@ -2,6 +2,8 @@ import { msg } from '@/i18n/catalog'
 import { ArchiveRestore, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { signupOpen } from '@/features/auth/siteAccess'
 import { Accent } from '@/features/marketing/PageIntro'
 import { deleteLocalDesign, listLocalDesigns, type LocalDesignSummary } from '@/lib/local'
 import { importLocalProject } from '@/lib/local/projectArchive'
@@ -65,6 +67,7 @@ function RestoreProjectButton({ quiet = false }: { quiet?: boolean }) {
 
 /** Guests can’t reach a dashboard, so designs saved in this browser are listed on the landing page. */
 export function LocalDesignsStrip() {
+  const { config } = useAuth()
   const { toast } = useToast()
   const [designs, setDesigns] = useState<LocalDesignSummary[]>([])
   const [pending, setPending] = useState<LocalDesignSummary | null>(null)
@@ -107,10 +110,15 @@ export function LocalDesignsStrip() {
               {msg("Pick up where you ")}<Accent>{msg("left off")}</Accent>
             </h2>
             <p className={styles.lead}>
-              {msg("These designs are saved in this browser.")}{' '}
-              <Link to="/signup" className={styles.signup}>
-                {msg("Sign up")}</Link>{' '}
-              {msg("to keep them in your account and open them anywhere.")}</p>
+              {msg("These designs are saved in this browser.")}
+              {signupOpen(config) ? (
+                <>
+                  {' '}
+                  <Link to="/signup" className={styles.signup}>
+                    {msg("Sign up")}</Link>{' '}
+                  {msg("to keep them in your account and open them anywhere.")}
+                </>
+              ) : null}</p>
           </header>
           <RestoreProjectButton />
         </div>

@@ -51,6 +51,10 @@ export interface AppConfig {
     ai_providers?: boolean
     /** Converting and optimizing downloads on the server; absent on servers that predate it. */
     image_optimize?: ImageOptimizeConfig | null
+    /** New accounts may be created (SIGNUP_ENABLED); absent on servers that predate it, which are open. */
+    signup?: boolean
+    /** Visitors may use the editor and gallery signed out (GUEST_ACCESS_ENABLED); absent means yes. */
+    guest_access?: boolean
   }
   limits: { max_upload_bytes: number; max_pages: number; max_document_bytes: number; realtime_max_participants?: number; bulk_fill_max_rows?: number }
   /** Files the browser downloads at run time; absent on servers that predate it. */

@@ -27,6 +27,7 @@ const SSO_ERRORS: Record<string, string> = {
   oidc_expired: 'That sign-in expired or was already used. Please start again.',
   oidc_unavailable: 'Couldn’t reach the sign-in provider. Please try again later.',
   account_disabled: 'This account has been disabled.',
+  signup_closed: 'Sign-up is closed on this site. Ask an administrator for an account.',
 }
 
 /** The message for the `?sso_error=` code the server sends back after single sign-on. */

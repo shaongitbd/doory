@@ -7,6 +7,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { PageLoader } from '@/app/PageLoader'
 import { AccountMenu } from '@/features/auth/AccountMenu'
 import { useAuth } from '@/features/auth/AuthProvider'
+import { signupOpen } from '@/features/auth/siteAccess'
 import bunny from '@/assets/bunny-sticker.webp'
 import { REPO_URL } from '@/lib/links'
 import { IconButton, LinkButton, Logo } from '@/ui'
@@ -98,6 +99,7 @@ export function MarketingHeader() {
 }
 
 export function MarketingFooter() {
+  const { config } = useAuth()
   return (
     <footer className={styles.footer}>
       <svg className={styles.wave} viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true">
@@ -119,9 +121,11 @@ export function MarketingFooter() {
               <li>
                 <Link to="/templates">{msg("Templates")}</Link>
               </li>
-              <li>
-                <Link to="/signup">{msg("Create an account")}</Link>
-              </li>
+              {signupOpen(config) ? (
+                <li>
+                  <Link to="/signup">{msg("Create an account")}</Link>
+                </li>
+              ) : null}
             </ul>
           </div>
           <div>
