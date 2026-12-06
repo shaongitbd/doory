@@ -19,7 +19,7 @@ function addVideo(container: Container, family: ContainerSetup['family'], second
   for (let i = 0; i < frames; i++) {
     const key = i % (2 * FPS) === 0
     const data = new Uint8Array(key ? 400 : 60).fill(key ? 0x65 : 0x41)
-    container.addVideo({ data, key, timestampUs: Math.round((i * 1e6) / FPS), durationUs: Math.round(((i + 1) * 1e6) / FPS) - Math.round((i * 1e6) / FPS) }, i === 0 ? videoMeta(family) : undefined)
+    container.addVideo({ data, key, timestampUs: Math.round((i * 1e6) / FPS), durationUs: Math.round(((i + 1) * 1e6) / FPS) - Math.round((i * 1e6) / FPS), compositionOffsetUs: 0 }, i === 0 ? videoMeta(family) : undefined)
   }
 }
 
