@@ -5,7 +5,7 @@
 # the real-time server on :8001, the MCP server on :8002 and nginx on :8080 in front of them, all sharing the media
 # volume at /app/media. The database stays outside (Railway's PostgreSQL). Built from the published images, so a
 # build is quick; set DOORY_VERSION to the release to run.
-ARG DOORY_VERSION=0.3.1
+ARG DOORY_VERSION=0.4.0
 
 FROM ghcr.io/shaongitbd/doory-frontend:${DOORY_VERSION} AS web
 
