@@ -13,6 +13,8 @@ export interface VideoChunkData {
   key: boolean
   timestampUs: number
   durationUs: number
+  /** Presentation timestamp minus decode timestamp, in microseconds: negative when a B-frame is shown before it is decoded. */
+  compositionOffsetUs: number
 }
 
 export interface AudioChunkData {
@@ -86,7 +88,7 @@ async function mp4(setup: ContainerSetup): Promise<Container> {
   let firstAudio = true
   return {
     mime: 'video/mp4',
-    addVideo: (chunk, meta) => muxer.addVideoChunkRaw(chunk.data, chunk.key ? 'key' : 'delta', chunk.timestampUs, chunk.durationUs, meta),
+    addVideo: (chunk, meta) => muxer.addVideoChunkRaw(chunk.data, chunk.key ? 'key' : 'delta', chunk.timestampUs, chunk.durationUs, meta, chunk.compositionOffsetUs),
     addAudio: (chunk) => {
       if (!setup.audio) return
       muxer.addAudioChunkRaw(chunk.data, 'key', chunk.timestampUs, chunk.durationUs, firstAudio ? audioMeta(setup.audio) : undefined)
