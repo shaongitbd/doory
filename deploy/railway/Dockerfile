@@ -13,12 +13,21 @@ FROM ghcr.io/shaongitbd/doory-backend:${DOORY_VERSION}
 
 USER root
 
+# ffmpeg takes video clips (uploads and stock videos), which the published backend image leaves out. On by default, as
+# for `docker compose up --build`: a build on your own account (Railway builds this file) installs it. The published
+# ghcr.io/shaongitbd/doory image is built with INSTALL_FFMPEG=false, so it doesn't redistribute a GPL program
+# (THIRD_PARTY.md).
+ARG INSTALL_FFMPEG=true
+
 # nginx serves the built app and proxies the three Python servers on localhost; tini reaps the Chromium children of
 # the PDF and image exports; gosu drops from root to the doory user at start. The upgrade picks up the base image's
 # security fixes since the release was built.
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends nginx tini gosu \
+    && if [ "$INSTALL_FFMPEG" = "true" ]; then \
+        apt-get install -y --no-install-recommends ffmpeg && ffmpeg -version >/dev/null && ffprobe -version >/dev/null; \
+    fi \
     && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/* /usr/share/nginx/html
 
 COPY --from=web /usr/share/nginx/html /usr/share/nginx/html
@@ -51,7 +60,8 @@ COPY --chmod=a+rx deploy/railway/start.sh /app/railway-start.sh
 RUN mkdir -p /tmp/nginx && nginx -t -c /etc/nginx/doory.conf && rm -rf /tmp/nginx
 
 # Two API workers keep the four servers within 1 GB of memory (Railway's trial limit).
-ENV WEB_CONCURRENCY=2
+ENV WEB_CONCURRENCY=2 \
+    VIDEO_ENABLED=${INSTALL_FFMPEG}
 EXPOSE 8080
 # Starts as root only to hand the volume (mounted root-owned) to the doory user, then drops to it.
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/railway-start.sh"]

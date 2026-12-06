@@ -43,6 +43,8 @@ on the Doory service; add it there and redeploy.
 - **MCP server:** set `MCP_ENABLED=true`; it is then served at `/mcp` like in the Docker setup ([mcp.md](mcp.md)).
 - **Private instance:** set `SIGNUP_ENABLED=false` and `GUEST_ACCESS_ENABLED=false` so people sign in before they see
   anything and only admins add accounts ([configuration.md](configuration.md#who-may-use-the-site)).
+- **Video clips:** Railway builds the image on your account and installs ffmpeg in it, so video uploads and stock
+  videos work. The published image below has no ffmpeg, like the published backend image.
 - **Ready-made image:** from 0.4.0 the same one-container image is published as `ghcr.io/shaongitbd/doory`, for
   hosts that run a single published image.
 - **Client addresses:** the image trusts Railway's proxy range (`100.64.0.0/10`) for `X-Forwarded-For`, so rate limits
