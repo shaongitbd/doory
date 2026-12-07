@@ -8,7 +8,8 @@
  *
  * Times are ms. `videoTrimStartMs` / `videoTrimEndMs` are positions in the source (the part that plays, like an
  * audio track's trim), `videoStartMs` is when it starts on the page clock (0: as the page comes in), `videoSpeed`
- * how fast it plays. A clip that doesn't loop shows its first frame before it starts and its last after it ends.
+ * how fast it plays. In animated surfaces a clip shows only inside its own time on the page clock; before it
+ * starts and after it ends the page background shows instead of a frozen first or last frame.
  *
  * Reading is forgiving: anything out of range is clamped, so a document from elsewhere can't break playback.
  */
@@ -77,8 +78,8 @@ export interface Clip {
   /** Set on a clip's blurred background: the id of the clip it belongs to (it follows that clip's timing). */
   backdropOf: string
   /**
-   * The clip is not shown before it starts / after it ends (instead of standing on its first / last picture): the
-   * parts of a split clip, which take turns in the same place.
+   * The parts of a split clip carry these flags (the split action sets them): still surfaces hide a part
+   * with `hideBefore`, and animated surfaces hide every clip outside its own time (see `clipShownAt`).
    */
   hideBefore: boolean
   hideAfter: boolean
@@ -166,10 +167,13 @@ export function clipTimeAt(clip: Pick<Clip, 'startMs' | 'trimStartMs' | 'trimEnd
   return clip.trimStartMs + Math.min(played, span)
 }
 
-/** True when the clip is shown at `pageMs`: always, unless it hides outside the time it plays (a split part). */
+/**
+ * True when the clip is shown at `pageMs`: only inside its own time on the page clock, so a split part
+ * stands aside outside its own time and the playhead in an empty area sees the page background, not a
+ * frozen first frame. A looping clip shows from its start on (its end is `Infinity`).
+ */
 export function clipShownAt(clip: Clip, pageMs: number): boolean {
-  if (clip.hideBefore && pageMs < clip.startMs) return false
-  return !(clip.hideAfter && pageMs >= clipEndMs(clip))
+  return clipPlaysAt(clip, pageMs)
 }
 
 /** True while the clip moves at `pageMs` (between its start and its end). */
