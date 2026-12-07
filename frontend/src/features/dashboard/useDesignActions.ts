@@ -1,6 +1,9 @@
 import { msg } from '@/i18n/catalog'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '@/features/auth/AuthProvider'
+import { designsApi } from '@/lib/api'
 import { useBulkDesigns, useDeleteDesignForever, useDuplicateDesign, useRestoreDesign, useTrashDesign, useUpdateDesign } from '@/lib/api/hooks'
+import { myTemplatesOwner, saveMyTemplate } from '@/lib/myTemplates'
 import type { DesignSummary } from '@/types/api'
 import { useToast } from '@/ui'
 import { errorMessage } from './errorMessage'
@@ -11,6 +14,7 @@ type Movable = Pick<DesignSummary, 'id' | 'folder'>
 export function useDesignActions() {
   const { toast } = useToast()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const update = useUpdateDesign()
   const trash = useTrashDesign()
   const restore = useRestoreDesign()
@@ -38,6 +42,19 @@ export function useDesignActions() {
         onSuccess: (copy) => toast({ title: msg('Design duplicated'), description: copy.title, variant: 'success', action: { label: msg('Open copy'), onClick: () => navigate(`/design/${copy.id}`) } }),
         onError: fail(msg('Couldn’t duplicate the design')),
       })
+    },
+
+    /** Copies this design into the browser as a personal template (see `lib/myTemplates`). */
+    async saveAsTemplate(design: Pick<DesignSummary, 'id' | 'title'>) {
+      try {
+        const full = await designsApi.get(design.id)
+        const result = saveMyTemplate(myTemplatesOwner(user?.id), { title: design.title, document: full.document })
+        if (result.ok) toast({ title: 'Saved as your template', description: design.title, variant: 'success' })
+        else if (result.reason === 'too-large') toast({ title: 'This design is too large to save as a template', variant: 'error' })
+        else toast({ title: 'Couldn’t save the template in this browser', variant: 'error' })
+      } catch (error) {
+        toast({ title: 'Couldn’t save the template', description: errorMessage(error), variant: 'error' })
+      }
     },
 
     trash(design: Pick<DesignSummary, 'id' | 'title'>) {

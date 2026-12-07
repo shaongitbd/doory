@@ -1,5 +1,5 @@
 import { msg } from '@/i18n/catalog'
-import { Folder, FolderClosed, Home, LayoutTemplate, Palette, Search, Settings, Star, Trash2, Upload } from 'lucide-react'
+import { Bookmark, Folder, FolderClosed, Home, LayoutTemplate, Palette, Search, Settings, Star, Trash2, Upload } from 'lucide-react'
 import { Suspense, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageLoader } from '@/app/PageLoader'
@@ -19,6 +19,7 @@ const MAIN: NavItem[] = [
   { to: '/dashboard/designs', label: "Designs", icon: Folder, end: false },
   { to: '/dashboard/starred', label: "Starred", icon: Star, end: false },
   { to: '/dashboard/templates', label: "Templates", icon: LayoutTemplate, end: false },
+  { to: '/dashboard/my-templates', label: "My templates", icon: Bookmark, end: false },
 ]
 const LIBRARY: NavItem[] = [
   { to: '/dashboard/brand', label: "Brand", icon: Palette, end: false },

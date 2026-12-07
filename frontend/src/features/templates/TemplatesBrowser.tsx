@@ -1,13 +1,20 @@
 import { msg } from '@/i18n/catalog'
 import { LayoutTemplate, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useAuth } from '@/features/auth/AuthProvider'
 import { flattenPages, useTemplateCategories, useTemplatesList } from '@/lib/api/hooks'
+import { myTemplatesOwner } from '@/lib/myTemplates'
 import { useDebouncedValue } from '@/lib/useDebouncedValue'
 import { Button, EmptyState, Input, SegmentedControl, Skeleton } from '@/ui'
 import type { TemplateQuery } from '@/types/api'
+import { MyTemplateCard } from './MyTemplateCard'
+import { useMyTemplateDesign } from './useMyTemplateDesign'
+import { useMyTemplates } from './useMyTemplates'
 import { TemplateCard } from './TemplateCard'
 import styles from './TemplatesBrowser.module.css'
+
+const MAX_MY_TEMPLATES = 6
 
 type Orientation = 'all' | NonNullable<TemplateQuery['orientation']>
 
@@ -22,8 +29,13 @@ function isOrientation(value: string | null): value is NonNullable<TemplateQuery
   return value === 'landscape' || value === 'portrait' || value === 'square'
 }
 
+export interface TemplatesBrowserProps {
+  /** Show the user's personal templates above the server's catalogue (the dashboard only). */
+  showMine?: boolean
+}
+
 /** Category chips, search, orientation filter and a masonry grid with load-more. Filters live in the URL. */
-export function TemplatesBrowser() {
+export function TemplatesBrowser({ showMine = false }: TemplatesBrowserProps = {}) {
   const [params, setParams] = useSearchParams()
   const category = params.get('category') ?? ''
   const orientationParam = params.get('orientation')
@@ -54,6 +66,10 @@ export function TemplatesBrowser() {
   const templates = flattenPages(list.data)
   const filtered = Boolean(category || urlQuery || orientation !== 'all')
 
+  const { user } = useAuth()
+  const mine = useMyTemplates(myTemplatesOwner(user?.id))
+  const { createFromTemplate, working } = useMyTemplateDesign()
+
   function setParam(key: string, value: string | null) {
     setParams(
       (current) => {
@@ -73,6 +89,29 @@ export function TemplatesBrowser() {
 
   return (
     <div className={styles.root}>
+      {showMine ? (
+        <section className={styles.mine} aria-labelledby="my-templates-heading">
+          <div className={styles.mineHeader}>
+            <h2 id="my-templates-heading" className={styles.mineTitle}>
+              My templates
+            </h2>
+            {mine.length > 0 ? (
+              <Link to="/dashboard/my-templates" className={styles.mineLink}>
+                Manage{mine.length > MAX_MY_TEMPLATES ? ` all ${mine.length}` : ''}
+              </Link>
+            ) : null}
+          </div>
+          {mine.length === 0 ? (
+            <p className={styles.mineEmpty}>Right-click a design or a selection in the editor and choose “Save as my template” to see it here.</p>
+          ) : (
+            <div className={styles.mineGrid}>
+              {mine.slice(0, MAX_MY_TEMPLATES).map((template) => (
+                <MyTemplateCard key={template.id} template={template} onUse={createFromTemplate} using={working === template.id} />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : null}
       <div className={styles.toolbar}>
         <Input
           className={styles.search}

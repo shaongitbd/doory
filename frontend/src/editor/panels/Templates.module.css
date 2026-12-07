@@ -5,6 +5,21 @@
   gap: 10px;
   padding-top: 10px;
 }
+.mine {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ed-border);
+}
+.mineTitle {
+  margin: 0 2px;
+  color: var(--ed-text-dim);
+  font: 600 10px / 1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mine .grid {
+  padding-top: 6px;
+}
 .column {
   display: flex;
   flex-direction: column;

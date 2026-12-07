@@ -3,7 +3,7 @@ import type { DocObject, DoryDocument } from '@/types/document'
 import { MAX_PAGES } from '@/types/document'
 import { addPage } from '../engine/docOps'
 import { getPageSize } from '../engine/pageSizes'
-import { applyTemplate, fitTemplatePages } from './templateOps'
+import { applyTemplate, fitTemplatePages, singlePageTemplate } from './templateOps'
 
 const rect = (id: string, left = 50, top = 50): DocObject => ({ id, type: 'rect', left, top, width: 40, height: 20 })
 
@@ -34,6 +34,30 @@ describe('fitTemplatePages', () => {
     expect(pages[0].objects[0].left).toBeCloseTo(100, 0)
     expect(pages[0].objects[0].width).toBe(40)
     expect(pages[0].objects[0].scaleX ?? 1).toBeGreaterThan(1)
+  })
+})
+
+describe('singlePageTemplate', () => {
+  it('keeps only the chosen page, with its content untouched', () => {
+    const tpl = template(200, 100, 3)
+    const single = singlePageTemplate(tpl, 1)
+    expect(single?.pages).toHaveLength(1)
+    expect(single?.pages[0]).toBe(tpl.pages[1])
+    expect(single?.pages[0].objects[0].id).toBe('t2')
+    expect(tpl.pages).toHaveLength(3)
+  })
+
+  it('keeps the size the chosen page has in the template', () => {
+    const tpl = template(1080, 1080, 2)
+    tpl.pages[1] = { ...tpl.pages[1], width: 600, height: 400 }
+    const single = singlePageTemplate(tpl, 1)
+    expect(getPageSize(single!, single!.pages[0].id)).toEqual({ width: 600, height: 400 })
+  })
+
+  it('returns null when the index has no page', () => {
+    const tpl = template(200, 100)
+    expect(singlePageTemplate(tpl, 1)).toBeNull()
+    expect(singlePageTemplate(tpl, -1)).toBeNull()
   })
 })
 
