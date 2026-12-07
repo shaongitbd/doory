@@ -35,6 +35,16 @@ export function fitTemplatePages(template: DoryDocument, size: PageSize): DocPag
   return resizeDocument(template, size.width, size.height, 'scale').pages.map(fresh)
 }
 
+/**
+ * One page of a template on its own, so a multi-page template (a personal one) can be offered variant by variant.
+ * Returns null when there is no page at `index`. The page keeps its own size and content, untouched.
+ */
+export function singlePageTemplate(template: DoryDocument, index: number): DoryDocument | null {
+  const page = template.pages[index]
+  if (!page) return null
+  return { ...template, pages: [page] }
+}
+
 /** Template pages with fresh ids that each keep their own size (stored on the page, whatever the template's default). */
 export function ownSizeTemplatePages(template: DoryDocument): DocPage[] {
   return template.pages.map((page) => {
