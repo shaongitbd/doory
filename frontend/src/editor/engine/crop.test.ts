@@ -203,4 +203,47 @@ describe('crop session', () => {
     expect(view.selectionOverhang).toBe(0)
     engine.dispose()
   })
+  it('moves the picture under a fixed frame when the dimmed part is dragged, without leaving the frame empty', async () => {
+    const { engine, img, frame, drag, release } = await setup()
+    drag({ scaleX: 0.5 })
+    release()
+    const ghost = engine.activeView()!.canvas.getObjects().find((o) => o !== img && o !== frame) as FabricImage
+    const canvas = engine.activeView()!.canvas
+    const at = frame.getCenterPoint()
+    const startX = img.cropX
+    const pan = (dx: number): void => {
+      ghost.set({ left: ghost.left + dx })
+      canvas.fire('object:moving', { target: ghost, e: new MouseEvent('mousemove', { altKey: true }) } as never)
+    }
+    pan(-30)
+    expect(img.cropX).toBeCloseTo(startX + 30 / Math.abs(img.scaleX))
+    pan(-1000)
+    expect(img.cropX).toBeCloseTo(200 - img.width)
+    pan(2000)
+    expect(img.cropX).toBeCloseTo(0)
+    expect(frame.getCenterPoint().x).toBeCloseTo(at.x)
+    canvas.fire('object:modified', { target: ghost } as never)
+    await vi.waitFor(() => expect(canvas.getActiveObject()).toBe(frame))
+    engine.dispose()
+  })
+
+  it('zooms the picture around the frame and keeps its size on the page', async () => {
+    const { engine, img } = await setup()
+    const scale = img.scaleX
+    const shown = img.width * img.scaleX
+    expect(engine.crop.setZoom(0.5)).toBeCloseTo(1) // can't go smaller than the frame
+    expect(engine.crop.setZoom(2)).toBeCloseTo(2)
+    expect(img.scaleX).toBeCloseTo(scale * 2)
+    expect(img.width).toBeCloseTo(100)
+    expect(img.width * img.scaleX).toBeCloseTo(shown)
+    expect(img.cropX).toBeCloseTo(50) // the middle stays in the middle
+    engine.crop.cancel()
+    expect(img.scaleX).toBeCloseTo(scale)
+    expect(img.width).toBeCloseTo(200)
+    await engine.crop.start()
+    engine.crop.setZoom(2)
+    engine.crop.apply()
+    expect(img.scaleX).toBeCloseTo(scale * 2)
+    engine.dispose()
+  })
 })
