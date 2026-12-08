@@ -222,3 +222,7 @@
   color: var(--ed-danger);
   font: 500 12px / 1.3 var(--font-sans);
 }
+
+.cropZoom {
+  width: 140px;
+}

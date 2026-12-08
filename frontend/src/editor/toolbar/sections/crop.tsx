@@ -2,6 +2,7 @@ import { Check, RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
 import { useEditor } from '../../context'
 import { t } from '../../strings'
+import { Slider } from '../../ui/Slider'
 import ed from '../../chrome/ed.module.css'
 import styles from './sections.module.css'
 
@@ -18,6 +19,7 @@ const ASPECTS: { id: string; label: string; ratio: number | null }[] = [
 export function CropSection() {
   const editor = useEditor()
   const [aspect, setAspect] = useState('free')
+  const [zoom, setZoom] = useState(100)
   return (
     <>
       <div className={styles.row} role="group" aria-label={t.tools.aspectRatio}>
@@ -37,7 +39,24 @@ export function CropSection() {
           </button>
         ))}
       </div>
-      <button type="button" className={`${ed.btn} ${ed.ghost}`} data-testid="ed-crop-reset" onClick={() => editor.crop.reset()}>
+      <Slider
+        className={styles.cropZoom}
+        label={t.toolbar.cropZoom}
+        value={zoom}
+        min={100}
+        max={500}
+        display={`${zoom}%`}
+        onChange={(v) => setZoom(Math.round(editor.crop.setZoom(v / 100) * 100))}
+      />
+      <button
+        type="button"
+        className={`${ed.btn} ${ed.ghost}`}
+        data-testid="ed-crop-reset"
+        onClick={() => {
+          editor.crop.reset()
+          setZoom(100)
+        }}
+      >
         <RotateCcw size={16} aria-hidden="true" />
         {t.toolbar.reset}
       </button>
