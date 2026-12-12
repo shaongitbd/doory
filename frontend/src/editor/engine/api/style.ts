@@ -14,6 +14,8 @@ import { DoryLine } from '../objects/DoryLine'
 import { asDory } from '../objects/dory'
 import { SVG_EDIT_LIMITS, applyColorMap, elementColors, isSvgSource, parseSvgElement, shapeCount, svgEditProblem, type ElementColorMap } from '../objects/elements'
 import { applyEffects } from '../objects/effects'
+import { kindOfLive } from '../objects/kinds'
+import { shapeBlurRadius } from '../objects/shapeBlur'
 import { readField } from '../fields'
 import { type FillSpec, buildFill } from '../objects/fills'
 import { FILTER_PRESETS, applyImageFilters, normalizeSpecs, withSpec } from '../objects/filters'
@@ -218,15 +220,15 @@ export class StyleApi {
     } else run()
   }
 
-  private patchEffects(obj: FabricObject, patch: ObjectEffects): void {
+  private patchEffects(obj: FabricObject, patch: ObjectEffects, keepNativeShadow = false): void {
     const next: ObjectEffects = { ...(asDory(obj).effects ?? {}) }
-    for (const key of ['shadow', 'outline', 'glow', 'background'] as const) {
+    for (const key of ['shadow', 'outline', 'glow', 'background', 'shapeBlur'] as const) {
       if (key in patch) {
         if (patch[key] === undefined) delete next[key]
         else Object.assign(next, { [key]: patch[key] })
       }
     }
-    applyEffects(obj, next)
+    applyEffects(obj, next, keepNativeShadow)
     if (obj instanceof IText) {
       if (asDory(obj).fit && !asDory(obj).curveAmount) refitTextbox(obj)
       else obj.initDimensions()
@@ -236,6 +238,16 @@ export class StyleApi {
   /** Sets (or removes with `undefined`) individual text effects. */
   setEffects(patch: ObjectEffects, key = 'effects'): void {
     this.each((o) => this.patchEffects(o, patch), t.history.changeEffects, key)
+  }
+
+  setShapeEffects(patch: Pick<ObjectEffects, 'shapeBlur' | 'glow' | 'shadow'>, key = 'shape-effects'): void {
+    const shapes = this.targets().filter((obj) => kindOfLive(obj) === 'shape')
+    if (shapes.length === 0) return
+    const next = { ...patch }
+    if ('shapeBlur' in next) next.shapeBlur = shapeBlurRadius(next.shapeBlur) || undefined
+    const keepNativeShadow = 'shapeBlur' in next && !('shadow' in next) && !('glow' in next)
+    for (const obj of shapes) this.patchEffects(obj, next, keepNativeShadow)
+    this.finish(t.history.changeEffects, key)
   }
 
   setCurve(amount: number): void {

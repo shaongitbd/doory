@@ -489,6 +489,8 @@ const english = {
     saturation: 'Saturation',
     hue: 'Hue',
     blur: 'Blur',
+    shapeBlur: 'Shape blur',
+    outerGlow: 'Outer glow',
     vignette: 'Vignette',
     grayscale: 'Grayscale',
     sepia: 'Sepia',

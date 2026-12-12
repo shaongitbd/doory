@@ -1,6 +1,7 @@
 import { useEditor, useSelection } from '../context'
 import { DEFAULT_GLOW, DEFAULT_HIGHLIGHT, DEFAULT_OUTLINE, DEFAULT_SHADOW } from '../engine/objects/effects'
 import { readFill } from '../engine/objects/fills'
+import { MAX_SHAPE_BLUR, shapeBlurRadius } from '../engine/objects/shapeBlur'
 import { CURVE_MAX } from '../engine/text/curve'
 import { t } from '../strings'
 import { Button } from '../ui/Button'
@@ -19,12 +20,16 @@ function EffectBlock({ label, enabled, onToggle, children }: { label: string; en
   )
 }
 
-/** Shadow, outline, glow and highlight controls (text); shadow only for shapes and images. */
-export function EffectsPanel({ text }: { text: boolean }) {
+/** Shared controls for text, shapes and images. */
+export function EffectsPanel({ text, shape = false }: { text: boolean; shape?: boolean }) {
   const editor = useEditor()
   const sel = useSelection()
   const effects = (sel.objects[0]?.effects ?? {}) as ObjectEffects
-  const patch = (p: ObjectEffects, key?: string): void => editor.style.setEffects(p, key)
+  const patch = (p: ObjectEffects, key?: string): void => {
+    if (shape) editor.style.setShapeEffects(p, key)
+    else editor.style.setEffects(p, key)
+  }
+  const shapeBlur = shapeBlurRadius(effects.shapeBlur)
   const curve = typeof sel.objects[0]?.curveAmount === 'number' ? (sel.objects[0].curveAmount as number) : 0
   const fill = readFill(sel.objects[0]?.fill, '#000000')
   const hollow = !!effects.outline && fill.type === 'solid' && fill.color === 'transparent'
@@ -43,8 +48,22 @@ export function EffectsPanel({ text }: { text: boolean }) {
     }
   }
 
+  const glow = (
+    <EffectBlock label={shape ? t.toolbar.outerGlow : t.toolbar.glow} enabled={!!effects.glow} onToggle={(on) =>
+      patch({ glow: on ? DEFAULT_GLOW : undefined, ...(shape && on ? { shadow: undefined } : {}) })
+    }>
+      {effects.glow ? (
+        <>
+          <ColorSwatchRow label={t.tools.color} value={effects.glow.color} onChange={(color) => patch({ glow: { ...effects.glow!, color } }, 'glow-c')} />
+          <Slider label={t.tools.intensity} value={effects.glow.blur} min={2} max={80} onChange={(blur) => patch({ glow: { ...effects.glow!, blur } }, 'glow-b')} display={String(effects.glow.blur)} />
+        </>
+      ) : null}
+    </EffectBlock>
+  )
+
   return (
     <PopoverStack width={264}>
+      {shape ? <Slider label={t.toolbar.shapeBlur} value={shapeBlur} min={0} max={MAX_SHAPE_BLUR} onChange={(value) => patch({ shapeBlur: value }, 'shape-blur')} display={String(shapeBlur)} /> : null}
       <EffectBlock label={t.toolbar.shadow} enabled={!!effects.shadow} onToggle={(on) => patch({ shadow: on ? DEFAULT_SHADOW : undefined, glow: on ? undefined : effects.glow })}>
         {effects.shadow ? (
           <>
@@ -55,6 +74,7 @@ export function EffectsPanel({ text }: { text: boolean }) {
           </>
         ) : null}
       </EffectBlock>
+      {shape ? glow : null}
       {text ? (
         <>
           <Switch label={t.toolbar.hollow} checked={hollow} onChange={toggleHollow} />
@@ -66,14 +86,7 @@ export function EffectsPanel({ text }: { text: boolean }) {
               </>
             ) : null}
           </EffectBlock>
-          <EffectBlock label={t.toolbar.glow} enabled={!!effects.glow} onToggle={(on) => patch({ glow: on ? DEFAULT_GLOW : undefined })}>
-            {effects.glow ? (
-              <>
-                <ColorSwatchRow label={t.tools.color} value={effects.glow.color} onChange={(color) => patch({ glow: { ...effects.glow!, color } }, 'glow-c')} />
-                <Slider label={t.tools.intensity} value={effects.glow.blur} min={2} max={80} onChange={(blur) => patch({ glow: { ...effects.glow!, blur } }, 'glow-b')} display={String(effects.glow.blur)} />
-              </>
-            ) : null}
-          </EffectBlock>
+          {glow}
           <EffectBlock label={t.toolbar.highlight} enabled={!!effects.background} onToggle={(on) => patch({ background: on ? DEFAULT_HIGHLIGHT : undefined })}>
             {effects.background ? <ColorSwatchRow label={t.tools.color} value={effects.background.color} onChange={(color) => patch({ background: { color } }, 'bg-c')} /> : null}
           </EffectBlock>
