@@ -145,6 +145,19 @@ describe('ImageDrawer stock photos', () => {
     expect(stock.search).toHaveBeenCalledWith('nature', 1, 'pixabay')
   })
 
+  it('shows a self-hosted library as a tab under its own label and credit', async () => {
+    const library = { name: 'library', label: 'FrameClub', attribution: 'Photos from FrameClub', url: 'https://photos.example.com/' }
+    const info: StockProviders = { providers: [PROVIDERS.providers[1], library], all: ['pexels', 'library'], default: 'library' }
+    const stock = fakeStock({ providers: vi.fn(async () => info) })
+    await open(stock)
+    expect(await screen.findAllByTestId('stock-photo')).toHaveLength(1)
+    expect(screen.getByTestId('stock-source-library')).toHaveTextContent('FrameClub')
+    expect(screen.getByTestId('stock-source-library')).toHaveAttribute('aria-selected', 'true')
+    expect(stock.search).toHaveBeenCalledWith('nature', 1, 'library')
+    expect(screen.getByTestId('stock-photo')).toHaveAttribute('title', 'Photo by Linus on FrameClub')
+    expect(screen.getByTestId('stock-attribution')).toHaveTextContent(/^Photos from FrameClub$/)
+  })
+
   it('names the providers the All search skipped', async () => {
     const stock = fakeStock({
       search: vi.fn(async () => page('all', [photo('unsplash', 'u1')], { skipped: [{ provider: 'pexels', reason: 'busy', retry_after: 30 }] })),
