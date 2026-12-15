@@ -25,6 +25,7 @@ export function AccessibilitySection() {
         options={[
           { value: 'en', label: msg("English") },
           { value: 'de', label: 'Deutsch' },
+          { value: 'it', label: 'Italiano' },
           { value: 'zh-CN', label: '简体中文' },
           { value: 'zh-TW', label: '繁體中文' },
         ]}

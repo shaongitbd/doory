@@ -34,6 +34,7 @@ describe('settings: AI assistant tokens', () => {
   it.each([
     ['en', 'never', 'Never expires'],
     ['de', 'nie', 'Läuft nie ab'],
+    ['it', 'mai', 'Non scade mai'],
     ['zh-CN', '从未', '永不到期'],
     ['zh-TW', '從未', '永不到期'],
   ] as const)('distinguishes unused tokens from tokens without expiry in %s', async (locale, unused, expiry) => {

@@ -33,6 +33,17 @@ describe('formatRelative', () => {
     expect(formatRelative('invalid', now)).toBe('')
   })
 
+  it('formats Italian past and future times', () => {
+    setLocale('it')
+    expect(formatRelative(now - 10_000, now)).toBe('poco fa')
+    expect(formatRelative('2025-06-15T11:00:00Z', now)).toBe('1 ora fa')
+    expect(formatRelative(now - 5 * 60_000, now)).toBe('5 minuti fa')
+    expect(formatRelative(now - 24 * 3600_000, now)).toBe('ieri')
+    expect(formatRelative(now + 24 * 3600_000, now)).toBe('domani')
+    expect(formatRelative(now + 2 * 3600_000, now)).toBe('tra 2 ore')
+    expect(formatRelative('invalid', now)).toBe('')
+  })
+
   it('formats Chinese relative time with the active choice', () => {
     setLocale('zh-CN')
     expect(formatRelative(now - 10_000, now)).toBe('刚刚')
