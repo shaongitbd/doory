@@ -10,8 +10,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { type Account, createAccounts, createDesign, open } from '../collab/helpers'
-import { pngBuffer } from './helpers'
+import { type Account, call, createAccounts, createDesign, documentOf, open, saveNow, toClient, whenLive } from '../collab/helpers'
+import { openTool, pngBuffer } from './helpers'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const backend = resolve(here, '../../../backend')
@@ -309,6 +309,45 @@ test('an object hanging over the page edge continues into the bleed; the margin 
     mkdirSync(shots, { recursive: true })
     writeFileSync(join(shots, 'bleed-probe.pdf'), bytes)
   }
+  await context.close()
+})
+
+test('editable table saves, reopens and prints selectable text through Django', async ({ browser }) => {
+  const owner = await open(browser, account, '/dashboard')
+  const id = await createDesign(owner, documentOf([[]]), 'Prices')
+  const { page, context } = owner
+  await page.goto(`/design/${id}`)
+  await whenLive(page)
+  await openTool(page, 'shapes')
+  await page.locator('summary').filter({ hasText: /^Table$/ }).click()
+  await page.getByTestId('table-size-2-2').click()
+  const input = page.getByTestId('table-cell-input')
+  const editFirst = async () => {
+    const point = await toClient(page, 240, 273)
+    await page.mouse.dblclick(point.x, point.y)
+    await expect(input).toBeFocused()
+  }
+  await editFirst()
+  await input.fill('Coffee')
+  await input.press('Tab')
+  await input.fill('AED 15')
+  await input.press('Escape')
+  await saveNow(page)
+  await expect.poll(async () => JSON.stringify(await call(context, 'get', `/designs/${id}/`))).toContain('AED 15')
+  await page.reload()
+  await whenLive(page)
+  await editFirst()
+  await expect(input).toHaveValue('Coffee')
+  await input.fill('Latte')
+  await input.press('Escape')
+  const dialog = await openDialog(page)
+  await dialog.getByRole('radio', { name: /Print-quality PDF/ }).check()
+  const pending = page.waitForEvent('download', { timeout: 120_000 })
+  await dialog.getByRole('button', { name: 'Download', exact: true }).click()
+  const pdf = readPdf(readFileSync(await (await pending).path()))
+  expect(pdf.pages).toHaveLength(1)
+  expect(pdf.pages[0].text).toContain('Latte')
+  expect(pdf.pages[0].text).toContain('AED 15')
   await context.close()
 })
 
