@@ -33,6 +33,47 @@ test('English startup leaves the German bundles unloaded; both selectors switch 
   expect(await page.evaluate(() => localStorage.getItem('doory.locale'))).toBe('en')
 })
 
+test('Italian: both selectors switch and persist, and unrelated bundles stay unloaded', async ({ page }) => {
+  await installMockApi(page, { user: makeUser() })
+  const otherRequests: string[] = []
+  page.on('request', request => {
+    if (/\/(?:de\.json|functions-de(?:\.ts|-[^/]+\.js)|de-[^/]+\.js|it\.json|functions-it(?:\.ts|-[^/]+\.js)|it-[^/]+\.js)(?:\?|$)/.test(request.url())) otherRequests.push(request.url())
+  })
+  await page.goto('/')
+  expect(otherRequests).toEqual([])
+  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('it')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it')
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Funzionalità', exact: true })).toBeVisible()
+  expect(otherRequests.every(url => /it\.json|functions-it|\/it-/.test(url))).toBe(true)
+  expect(await page.evaluate(() => localStorage.getItem('doory.locale'))).toBe('it')
+  await page.reload()
+  await expect(page.getByRole('combobox', { name: 'Lingua', exact: true })).toHaveValue('it')
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Impostazioni', exact: true })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Lingua', exact: true }).selectOption('en')
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Language / 语言 / 語言', exact: true }).selectOption('it')
+  await expect(page.getByRole('heading', { name: 'Accessibilità', exact: true })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Lingua', exact: true }).selectOption('en')
+  await page.reload()
+  expect(await page.evaluate(() => localStorage.getItem('doory.locale'))).toBe('en')
+})
+
+test('Italian browser preference loads the catalog before the first page', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'it-CH' })
+  const page = await context.newPage()
+  try {
+    await installMockApi(page)
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'it')
+    await expect(page.getByRole('combobox', { name: 'Lingua', exact: true })).toHaveValue('it')
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Funzionalità', exact: true })).toBeVisible()
+    await page.getByRole('link', { name: 'Crea un progetto', exact: true }).click()
+    await expect(page.locator('[data-editor-root]')).toBeVisible()
+    await expect(page.getByTestId('ed-share')).toHaveAccessibleName(/Condividi/)
+  } finally { await context.close() }
+})
+
 test('German browser preference loads the catalog before the first page', async ({ browser }) => {
   const context = await browser.newContext({ locale: 'de-AT' })
   const page = await context.newPage()

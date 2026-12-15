@@ -1,7 +1,7 @@
 import { getLocale, setLocale, type Locale } from './locale'
 
-const catalogs: Record<Exclude<Locale, 'en'>, Record<string, string>> = { de: {}, 'zh-CN': {}, 'zh-TW': {} }
-const functions: Record<Exclude<Locale, 'en'>, Record<string, (...args: never[]) => string>> = { de: {}, 'zh-CN': {}, 'zh-TW': {} }
+const catalogs: Record<Exclude<Locale, 'en'>, Record<string, string>> = { de: {}, it: {}, 'zh-CN': {}, 'zh-TW': {} }
+const functions: Record<Exclude<Locale, 'en'>, Record<string, (...args: never[]) => string>> = { de: {}, it: {}, 'zh-CN': {}, 'zh-TW': {} }
 const pending = new Map<Locale, Promise<void>>()
 
 /** English uses its source messages without downloading translation bundles. */
@@ -11,6 +11,8 @@ export function loadLocale(locale: Locale): Promise<void> {
   if (existing) return existing
   const load = (locale === 'de'
     ? Promise.all([import('./de.json'), import('./functions-de')])
+    : locale === 'it'
+    ? Promise.all([import('./it.json'), import('./functions-it')])
     : locale === 'zh-CN'
     ? Promise.all([import('./zh-CN.json'), import('./functions-zh-CN')])
     : Promise.all([import('./zh-TW.json'), import('./functions-zh-TW')]))

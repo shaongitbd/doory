@@ -1,4 +1,4 @@
-export type Locale = 'en' | 'de' | 'zh-CN' | 'zh-TW'
+export type Locale = 'en' | 'de' | 'it' | 'zh-CN' | 'zh-TW'
 export const LOCALE_KEY = 'doory.locale'
 
 export function detectLocale(languages: readonly string[]): Locale {
@@ -7,13 +7,14 @@ export function detectLocale(languages: readonly string[]): Locale {
     if (tag === 'zh' || tag.startsWith('zh-hans') || tag.startsWith('zh-cn') || tag.startsWith('zh-sg')) return 'zh-CN'
     if (tag.startsWith('zh-hant') || tag.startsWith('zh-tw') || tag.startsWith('zh-hk') || tag.startsWith('zh-mo')) return 'zh-TW'
     if (tag === 'de' || tag.startsWith('de-')) return 'de'
+    if (tag === 'it' || tag.startsWith('it-')) return 'it'
     if (tag === 'en' || tag.startsWith('en-')) return 'en'
   }
   return 'en'
 }
 
 export function resolveLocale(saved: string | null, languages: readonly string[]): Locale {
-  if (saved === 'en' || saved === 'de' || saved === 'zh-CN' || saved === 'zh-TW') return saved
+  if (saved === 'en' || saved === 'de' || saved === 'it' || saved === 'zh-CN' || saved === 'zh-TW') return saved
   return detectLocale(languages)
 }
 
