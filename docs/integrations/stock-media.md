@@ -10,7 +10,7 @@ your keys never reach the browser, and results are cached.
 ## Requirements
 
 A free API key from each provider you want to offer. The providers currently supported, by name in
-`STOCK_PROVIDERS`, are `unsplash`, `pexels` and `pixabay`. Each has its own key setting, listed in
+`STOCK_PROVIDERS`, are `unsplash`, `pexels`, `pixabay` and `library` (your own photo archive, [below](#your-own-photo-archive)). Each has its own key setting, listed in
 [configuration.md](../self-hosting/configuration.md#stock-media).
 
 ## Turn it on
@@ -53,10 +53,37 @@ Open a design, go to **Photos** and search. One tab appears for each provider wi
 
 ## Troubleshooting
 
-- **A tab is missing:** its key is empty, or the provider isn't in `STOCK_PROVIDERS`.
+- **A tab is missing:** its key is empty, or the provider isn't in `STOCK_PROVIDERS`. For `library`, `LIBRARY_URL` must also be a plain `https://` address.
+- **Library photos don't load or import:** their `thumb_url` or `url` isn't on the same host as `LIBRARY_URL`, so Doory drops them.
 - **A tab stops returning results:** the provider was paused after `429`. Check the API log, and lower its
   `STOCK_<PROVIDER>_RATE` or raise its cache time.
 - **The "All" tab is slow:** lower `STOCK_ALL_TIMEOUT_SECONDS` or search fewer providers (`STOCK_ALL_PROVIDERS`).
+
+## Your own photo archive
+
+The `library` provider adds a tab that searches a photo archive you run yourself (a club's shared photos, a
+company's media library). The archive only has to answer two JSON requests; Doory sends `Authorization: Bearer
+<LIBRARY_KEY>` with each. Turn it on with `LIBRARY_URL`, `LIBRARY_KEY` and, if you set `STOCK_PROVIDERS`, add
+`library` to it; `LIBRARY_LABEL` names the tab. Use an `https://` address on the default port, for example
+`https://photos.example.com/doory`.
+
+- `GET <LIBRARY_URL>/search?q=<text>&page=<n>&per_page=<n>` answers `200` with
+  `{"total": 123, "results": [PHOTO, ...]}`. An empty `q` means the newest photos; `per_page` is at most 30.
+- `GET <LIBRARY_URL>/photos/<id>` answers `200` with one `PHOTO`, or `404` when it doesn't exist or isn't shared.
+- A wrong or missing key gets `401`. An archive that wants fewer calls answers `429` with `Retry-After`.
+
+```json
+{"id": "a1B2-c3", "width": 4000, "height": 3000,
+ "thumb_url": "https://photos.example.com/t/a1B2-c3?sig=...", "url": "https://photos.example.com/o/a1B2-c3?sig=...",
+ "author": "Ada Lovelace", "title": "Harbour at dawn", "page_url": "https://photos.example.com/p/a1B2-c3"}
+```
+
+`id` is 1 to 64 letters, digits, `_` or `-`. `thumb_url` (about 400 px on the long side) and `url` (at most 4000 px)
+must be `https://` on the same host as `LIBRARY_URL`; a photo with any other address is left out. Both can be signed
+addresses that expire, as long as they work for at least an hour and need no cookie: the browser loads the
+thumbnails directly, and the server downloads `url` once, when someone picks the photo. `title` and `page_url`
+are optional; `page_url`, when given, is kept as the photo's source link. A picked photo is saved to the person's
+uploads, credited "Photo by `author`".
 
 ## Videos
 
