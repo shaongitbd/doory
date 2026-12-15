@@ -17,6 +17,7 @@ import { ClipboardApi } from './api/clipboard'
 import { CropApi } from './api/crop'
 import { InsertApi } from './api/insert'
 import { ImageGridApi, type CanvasImageFrame } from './api/imageGrids'
+import { TableApi } from './api/tables'
 import { PagesApi } from './api/pages'
 import { StyleApi } from './api/style'
 import { ViewApi, type ViewportController } from './api/view'
@@ -115,6 +116,7 @@ export class EditorEngine implements PageCanvasHost {
   readonly history: History<HistoryState>
   readonly insert: InsertApi
   readonly imageGrids: ImageGridApi
+  readonly tables: TableApi
   readonly arrange: ArrangeApi
   readonly style: StyleApi
   readonly pages: PagesApi
@@ -163,6 +165,7 @@ export class EditorEngine implements PageCanvasHost {
 
     this.insert = new InsertApi(this)
     this.imageGrids = new ImageGridApi(this)
+    this.tables = new TableApi(this)
     this.arrange = new ArrangeApi(this)
     this.style = new StyleApi(this)
     this.pages = new PagesApi(this)
