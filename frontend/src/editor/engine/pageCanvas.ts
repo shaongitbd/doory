@@ -22,6 +22,8 @@ import type { SafeZone } from '@/lib/sizePresets'
 import type { DocObject, DocPage, PageGuide } from '@/types/document'
 import type { PageSize } from './docOps'
 import { DragLayerCache } from './dragCache'
+import { TableEditing } from './tableEditing'
+import { DoryTable } from './objects/DoryTable'
 import { type Rect, rectsIntersect } from './geometry'
 import { type CanvasWindow } from './layout'
 import { buildBackground, installBackground } from './objects/background'
@@ -144,6 +146,7 @@ export function objectRect(o: FabricObject): Rect {
 
 export class PageCanvas {
   readonly canvas: Canvas
+  readonly tableEditing: TableEditing
   readonly pageId: string
   loadedPage: DocPage
   private size: PageSize
@@ -205,6 +208,7 @@ export class PageCanvas {
       controlsAboveOverlay: true,
     })
     this.dragCache = new DragLayerCache(this.canvas)
+    this.tableEditing = new TableEditing(this.canvas, host, this.pageId)
     const wrapper = this.canvas.wrapperEl
     wrapper.style.position = 'absolute'
     wrapper.style.left = '0px'
@@ -525,6 +529,7 @@ export class PageCanvas {
 
   /** Leaves text editing, keeping what was typed. */
   stopEditing(): void {
+    this.tableEditing.stop()
     const active = this.canvas.getActiveObject()
     if (active instanceof IText && active.isEditing) active.exitEditing()
   }
@@ -773,7 +778,8 @@ export class PageCanvas {
       } else {
         const baked = bakeInPlace(target)
         if (!baked && target instanceof IText && asDory(target).fit) refitTextbox(target)
-        label = target.angle !== 0 ? strings.history.transform : strings.history.move
+        label = target instanceof DoryTable && (e.action === 'resizeTrack' || baked)
+          ? strings.table.resize : target.angle !== 0 ? strings.history.transform : strings.history.move
       }
       this.canvas.requestRenderAll()
       host.onCommit(pid, { label, coalesceKey: undefined })
@@ -861,6 +867,7 @@ export class PageCanvas {
   private onMouseDown(e: TPointerEventInfo<MouseEvent>): void {
     const host = this.host
     if (host.readOnly) return
+    this.tableEditing.pointerDown(e)
     const ev = e.e
     if (ev.button === 2) {
       if (e.target && !this.selectedObjects().includes(e.target) && !(e.target.group instanceof ActiveSelection)) this.selectObjects([e.target])
@@ -892,6 +899,7 @@ export class PageCanvas {
   private placeholderClick: { id: string; x: number; y: number } | null = null
 
   private onMouseMove(e: TPointerEventInfo<MouseEvent>): void {
+    this.tableEditing.pointerMove(e)
     const press = this.gridCellPress
     if (!press) return
     const distance = Math.hypot(e.e.clientX - press.clientX, e.e.clientY - press.clientY)
@@ -956,6 +964,10 @@ export class PageCanvas {
   private onDoubleClick(e: TPointerEventInfo<MouseEvent>): void {
     if (this.host.readOnly) return
     const target = e.target
+    if (target instanceof DoryTable) {
+      this.tableEditing.start()
+      return
+    }
     if (!target) {
       // Double-click on empty canvas: start a new text box right there.
       this.host.onTextCreate(this.pageId, { x: e.scenePoint.x, y: e.scenePoint.y, width: 0 })
@@ -1266,6 +1278,7 @@ export class PageCanvas {
     this.drawZoneHints(ctx, px)
     this.drawPlaceholders(ctx, px)
     this.drawImageGrids(ctx, px)
+    this.tableEditing.draw(ctx, px)
 
     ctx.strokeStyle = theme.guide
     ctx.fillStyle = theme.guide
@@ -1454,6 +1467,7 @@ export class PageCanvas {
 
   dispose(): void {
     if (this.disposed) return
+    this.tableEditing.stop()
     this.disposed = true
     this.gridCellPress = null
     this.gridImageDrag = null
