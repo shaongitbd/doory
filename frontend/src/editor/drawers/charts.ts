@@ -3,16 +3,8 @@
  * and line keeps its own colour and can be recoloured from the toolbar.
  */
 
-export type ChartKind = 'bar' | 'line' | 'pie' | 'donut'
-export const CHART_KINDS: readonly ChartKind[] = ['bar', 'line', 'pie', 'donut']
-
-/** Sample data a new chart starts with. */
-export const CHART_SAMPLES: Record<ChartKind, readonly number[]> = {
-  bar: [40, 70, 55, 90],
-  line: [20, 55, 40, 80, 65],
-  pie: [45, 30, 25],
-  donut: [50, 30, 20],
-}
+import { CHART_SAMPLES, type ChartKind } from '../charts/model'
+export { CHART_KINDS, CHART_SAMPLES, type ChartKind } from '../charts/model'
 
 export const CHART_COLORS: readonly string[] = ['#7a64e0', '#ffa9b9', '#2b1c17', '#ffd36e', '#6fbf98']
 const INK = '#1c1517'
