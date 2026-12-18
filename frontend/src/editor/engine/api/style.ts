@@ -11,6 +11,8 @@ import { BACKGROUND_REMOVAL_TASK, BackgroundRemovalError, DEVICE_OPTION, removeB
 import { UpscaleError, fitsOutput, maxOutputPixels, targetSize, upscaleImage as runUpscale, type CropRect, type UpscaleMethod, type UpscaleProgress } from '../upscale'
 import { MAX_UPLOAD_BYTES } from '../assets'
 import { DoryLine } from '../objects/DoryLine'
+import { DoryChart } from '../objects/DoryChart'
+import { readChart, type ChartSpec } from '../../charts/model'
 import { asDory } from '../objects/dory'
 import { SVG_EDIT_LIMITS, applyColorMap, elementColors, isSvgSource, parseSvgElement, shapeCount, svgEditProblem, type ElementColorMap } from '../objects/elements'
 import { applyEffects } from '../objects/effects'
@@ -612,6 +614,21 @@ export class StyleApi {
     view.selectObjects([next])
     this.finish(t.history.editColors)
     return true
+  }
+
+  setChart(spec: ChartSpec, cell?: string): void {
+    const objects = this.targets()
+    const obj = objects[0]
+    if (this.engine.readOnly || objects.length !== 1 || !(obj instanceof DoryChart) || asDory(obj).locked) return
+    const chart = readChart(spec)
+    if (!chart) return
+    const d = asDory(obj)
+    if (chart.kind !== obj.chart.kind) {
+      if (d.name === t.drawers.chartNames[obj.chart.kind]) d.name = t.drawers.chartNames[chart.kind]
+      d.elementId = `chart-${chart.kind}`
+    }
+    obj.set({ chart, dirty: true })
+    this.finish(t.chart.edit, cell ? `chart:${d.id}:${cell}` : undefined)
   }
 
   recolor(from: string, to: string): void {

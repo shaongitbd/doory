@@ -82,6 +82,17 @@ const english = {
     more: 'More',
     back: 'Back',
   },
+  chart: {
+    edit: 'Edit data',
+    type: 'Chart type',
+    label: 'Label',
+    value: 'Value',
+    add: 'Add row',
+    remove: 'Remove row',
+    number: 'Enter a valid number.',
+    slices: 'Pie and donut charts need at least one positive value and no negative values.',
+    limit: 'A chart can have up to 100 rows.',
+  },
   drawers: {
     addText: 'Add text',
     heading: 'Heading',
@@ -755,6 +766,7 @@ const english = {
     },
   },
   kinds: {
+    chart: 'Chart',
     text: 'Text',
     shape: 'Shape',
     image: 'Image',
@@ -1211,6 +1223,7 @@ const english = {
     setAllPageTimes: 'Set time of all pages',
     resize: 'Resize',
     fitToPage: 'Fit to page',
+    addChart: 'Add chart',
     addQrCode: 'Add QR code',
     alignText: 'Align text',
     textDirection: 'Change text direction',

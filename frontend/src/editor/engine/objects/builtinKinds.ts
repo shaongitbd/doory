@@ -89,6 +89,13 @@ export function registerBuiltinKinds(): void {
   }))
 
   registerObjectKind(writableMetadata({
+    id: 'chart',
+    get label() { return t.kinds.chart },
+    priority: 85,
+    matches: (o) => typeOf(o) === 'dorychart',
+  }))
+
+  registerObjectKind(writableMetadata({
     id: 'element',
     get label() { return t.kinds.element },
     priority: 80,
