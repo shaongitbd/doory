@@ -10,6 +10,7 @@
  *
  *   textbox · itext · rect · ellipse · circle · triangle · polygon · polyline · path · image · group
  *   doryline (line / arrow with optional arrow heads)
+ *   dorychart (editable chart with category labels and one numeric series)
  *
  * Doory-specific props (all optional) are listed in EXTRA_PROPS below and typed in
  * types/document.ts.
@@ -17,6 +18,7 @@
 import { classRegistry, type FabricObject, Group, Rect, type StaticCanvas } from 'fabric'
 import { type DocObject, type DocPage } from '@/types/document'
 import './objects/builtinKinds'
+import './objects/DoryChart'
 import './objects/complexText'
 import { type KindLoadContext, kindOfDoc, kindOfLive, objectKinds } from './objects/kinds'
 import { applyLock, asDory, ensureId } from './objects/dory'
