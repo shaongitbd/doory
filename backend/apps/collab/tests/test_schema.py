@@ -26,6 +26,7 @@ from apps.collab.schema import (
     write_document,
     ydoc_to_document,
 )
+from apps.designs.doc.kinds import object_kind
 from apps.designs.validators import validate_document
 
 from .helpers import canon, sample_document
@@ -44,6 +45,60 @@ def converge(source: Doc) -> Doc:
     copy = new_doc()
     copy.apply_update(source.get_update())
     return copy
+
+
+def test_chart_cells_merge_across_peers_and_round_trip_as_plain_document_data():
+    document = sample_document(objects=1)
+    page = document["pages"][0]
+    obj = page["objects"][0]
+    obj.update(
+        type="dorychart",
+        elementId="chart-bar",
+        chart={
+            "kind": "bar",
+            "rows": [{"id": "a", "label": "A", "value": 1}, {"id": "b", "label": "B", "value": 2}],
+            "style": {"legend": True},
+        },
+    )
+    assert object_kind(obj) == "chart"
+    assert object_kind({"type": "group", "elementId": "chart-bar"}) == "element"
+    validate_document(document, max_bytes=1_000_000)
+    original = document_to_ydoc(document)
+    peer = converge(original)
+
+    def rows(doc):
+        return doc.get(ROOT_PAGES, type=Map)[page["id"]][KEY_OBJECTS][obj["id"]]["chart"]["rows"]
+
+    rows(original)[0]["value"] = 12.5
+    rows(peer)[0]["label"] = "January"
+    original.apply_update(peer.get_update())
+    obj["chart"]["rows"][0].update(label="January", value=12.5)
+    assert same(ydoc_to_document(converge(original)), document)
+
+
+def test_chart_projection_keeps_conflicting_edits_plottable_without_mutating_shared_rows():
+    document = sample_document(objects=1)
+    page = document["pages"][0]
+    obj = page["objects"][0]
+    row = {"id": "a", "label": "A", "value": 5}
+    obj.update(type="dorychart", elementId="chart-pie", chart={"kind": "pie", "rows": [row]})
+    doc = document_to_ydoc(document)
+    shared = doc.get(ROOT_PAGES, type=Map)[page["id"]][KEY_OBJECTS][obj["id"]]["chart"]
+    rows = shared["rows"]
+
+    def projected():
+        return ydoc_to_document(doc)["pages"][0]["objects"][0]
+
+    rows[0]["value"] = -5
+    assert projected()["chart"] == {"kind": "bar", "rows": [{**row, "value": -5}]}
+    assert projected()["elementId"] == "chart-bar"
+    assert shared["kind"] == "pie"
+    del rows[0]
+    assert projected()["chart"]["rows"] == [{"id": "empty", "label": "", "value": 0}]
+    assert len(rows) == 0
+    rows.extend([Map({**row, "id": str(i)}) for i in range(101)])
+    assert len(projected()["chart"]["rows"]) == 100
+    assert len(rows) == 101
 
 
 # ---------------------------------------------------------------------------------------------
