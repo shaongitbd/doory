@@ -26,7 +26,7 @@ export function elementColors(obj: Record<string, unknown> | undefined): string[
   if (obj?.type === 'dorychart') {
     const chart = readChart(obj.chart)
     if (!chart) return []
-    const { marks } = chartPlot(chart.kind, chart.rows.map((r) => r.value))
+    const { marks } = chartPlot(chart.kind, chart.rows.map((r) => r.value), chart)
     const paints = marks.flatMap((m) => [m.fill, m.stroke]).filter((c): c is string => !!c && c !== 'none')
     return [...new Set(paints)]
   }

@@ -616,7 +616,7 @@ export class StyleApi {
     return true
   }
 
-  setChart(spec: ChartSpec, cell?: string): void {
+  setChart(spec: ChartSpec, cell?: string, resetPalette = false): void {
     const objects = this.targets()
     const obj = objects[0]
     if (this.engine.readOnly || objects.length !== 1 || !(obj instanceof DoryChart) || asDory(obj).locked) return
@@ -627,8 +627,10 @@ export class StyleApi {
       if (d.name === t.drawers.chartNames[obj.chart.kind]) d.name = t.drawers.chartNames[chart.kind]
       d.elementId = `chart-${chart.kind}`
     }
+    if (resetPalette) applyColorMap(obj, undefined)
+    const styling = resetPalette || cell?.startsWith('style:')
     obj.set({ chart, dirty: true })
-    this.finish(t.chart.edit, cell ? `chart:${d.id}:${cell}` : undefined)
+    this.finish(styling ? t.chart.style : t.chart.edit, cell ? `chart:${d.id}:${cell}` : undefined)
   }
 
   recolor(from: string, to: string): void {

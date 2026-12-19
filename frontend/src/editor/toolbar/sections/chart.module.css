@@ -52,7 +52,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 38px;
+  grid-template-columns: 32px minmax(0, 1.5fr) minmax(0, 1fr) 38px;
   align-items: center;
   gap: 6px;
   padding: 3px;
@@ -97,8 +97,90 @@
   font-weight: 600;
 }
 
+.palettes {
+  display: flex;
+  gap: 5px;
+}
+
+.palettes button {
+  display: flex;
+  flex: 1;
+  height: 36px;
+  padding: 3px;
+  border: 1px solid var(--ed-border);
+  border-radius: 8px;
+  background: var(--ed-surface);
+  cursor: pointer;
+}
+
+.palettes span {
+  flex: 1;
+}
+
+.palettes span:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.palettes span:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.palettes button:hover,
+.palettes button[aria-pressed='true'] {
+  border-color: var(--ed-accent);
+  box-shadow: var(--ed-focus-glow);
+}
+
+.options,
+.format {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ed-border);
+  color: var(--ed-text);
+  font: 500 13px / 1.35 var(--font-sans);
+}
+
+.options label {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.options input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ed-accent);
+}
+
+.format {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  margin-top: 10px;
+}
+
+.format label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.format select {
+  padding-inline: 6px;
+}
+
+.hint {
+  color: var(--ed-text-dim);
+  font-size: 12px;
+}
+
 @media (max-width: 640px) {
-  .row input {
+  .row input,
+  .format select {
     font-size: 16px;
   }
 }

@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { CHART_KINDS, CHART_SAMPLES, MAX_CHART_LABEL, MAX_CHART_ROWS, canPlot, parseChartValue, readChart, sampleChart } from './model'
+import { CHART_KINDS, CHART_SAMPLES, DEFAULT_CHART_STYLE, MAX_CHART_LABEL, MAX_CHART_ROWS, canPlot, formattedValues, parseChartValue, readChart, sampleChart } from './model'
 
 describe('editable chart data', () => {
+  it('validates display settings and row colors independently of the source numbers', () => {
+    const rows = [{ id: 'jan', label: 'Jan', value: 10, color: '#001122' }, { id: 'feb', label: 'Feb', value: 20, color: 'url(x)' }]
+    const chart = readChart({ kind: 'bar', rows, style: { palette: 'constructor', decimals: 70, grid: true, labels: 1 } })
+    expect(chart?.style).toEqual({ ...DEFAULT_CHART_STYLE, grid: true, decimals: 4 })
+    expect(chart?.rows[0].color).toBe('#001122')
+    expect(chart?.rows[1].color).toBeUndefined()
+    expect(readChart({ kind: 'bar', rows })?.style).toBeUndefined()
+  })
+
+  it('formats shares without changing the values, overflowing or dividing by zero', () => {
+    const style = { ...DEFAULT_CHART_STYLE, format: 'percent' as const, decimals: 2 }
+    expect(formattedValues([1, 2], style)).toEqual(['33.33%', '66.67%'])
+    expect(formattedValues([Number.MAX_VALUE, Number.MAX_VALUE], style)).toEqual(['50.00%', '50.00%'])
+    expect(formattedValues([0, 0], style)).toEqual(['0.00', '0.00'])
+    expect(formattedValues([-0.001, 3], style)).toEqual(['0.00', '3.00'])
+  })
+
   it.each(CHART_KINDS)('round-trips %s labels, values and independent row ids', (kind) => {
     const chart = sampleChart(kind)
     expect(chart.rows.map((r) => r.value)).toEqual(CHART_SAMPLES[kind])

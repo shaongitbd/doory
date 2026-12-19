@@ -1,10 +1,14 @@
-import type { ChartKind } from './model'
+import { CHART_PALETTES, DEFAULT_CHART_STYLE, type ChartKind, type ChartSpec } from './model'
 
 export const CHART_SIZE = 200
-export const CHART_COLORS = ['#7a64e0', '#ffa9b9', '#2b1c17', '#ffd36e', '#6fbf98']
 export const INK = '#1c1517'
-const color = (i: number): string => CHART_COLORS[i % CHART_COLORS.length]
 const round = (n: number): number => Math.round(n * 1000) / 1000
+
+export function rowColor(chart: ChartSpec, index: number): string {
+  const palette = CHART_PALETTES[chart.style?.palette ?? 'doory']
+  const slot = chart.kind === 'line' && palette === CHART_PALETTES.doory && index > 0 ? 2 : index
+  return chart.rows[index].color ?? palette[slot % palette.length]
+}
 
 type Shape =
   | { shape: 'rect'; x: number; y: number; width: number; height: number; rx: number }
@@ -15,6 +19,7 @@ export type ChartMark = Shape & { fill: string; stroke?: string; strokeWidth?: n
 export interface Caption {
   index: number
   slice?: number
+  valueY?: number
   x: number
   y: number
   width: number
@@ -26,25 +31,38 @@ export interface Plot {
 }
 
 /** The same 200 × 200 coordinate space drives the drawer thumbnails, canvas and vector export. */
-export function chartPlot(kind: ChartKind, values: readonly number[]): Plot {
+export function chartPlot(kind: ChartKind, values: readonly number[], chart?: ChartSpec): Plot {
+  const style = chart?.style ?? DEFAULT_CHART_STYLE
+  const palette = CHART_PALETTES[style.palette]
+  const color = (i: number) => chart ? rowColor(chart, i) : palette[i % palette.length]
   // Normalise first so a sum or a range spanning two very large numbers cannot overflow.
   const scale = Math.max(...values.map(Math.abs)) || 1
   const data = values.map((v) => v / scale)
-  if (kind === 'pie' || kind === 'donut') return slices(data, kind === 'donut' ? 52 : 0)
+  if (kind === 'pie' || kind === 'donut') return slices(data, kind === 'donut' ? 52 : 0, color)
 
   const min = Math.min(0, ...data)
   const max = Math.max(0, ...data)
-  const y = (v: number): number => round(168 - ((v - min) / (max - min || 1)) * 146)
+  const bottom = style.values ? 160 : 168
+  const y = (v: number): number => round(bottom - ((v - min) / (max - min || 1)) * (bottom - 22))
   const zero = y(0)
-  const marks: ChartMark[] = [
-    { shape: 'path', d: `M16 12V171M16 ${zero}H190`, fill: 'none', stroke: INK, strokeWidth: 2.5 },
-  ]
+  const marks: ChartMark[] = []
+  if (style.grid) {
+    for (let i = 0; i <= 4; i++) {
+      const pos = 22 + i * (bottom - 22) / 4
+      if (style.axes && Math.abs(pos - zero) < 2) continue
+      marks.push({ shape: 'path', d: `M16 ${pos}H190`, fill: 'none', stroke: '#d9d6df', strokeWidth: 1 })
+    }
+  }
+  if (style.axes) marks.push({ shape: 'path', d: `M16 12V${bottom + 3}M16 ${zero}H190`, fill: 'none', stroke: INK, strokeWidth: 2.5 })
   const captions: Caption[] = []
   const slot = 168 / data.length
-  const stride = Math.ceil(data.length / 7)
+  const stride = Math.ceil(data.length / (style.values ? 5 : 7))
   const points = data.map((v, i) => {
     const x = round(20 + slot * (i + 0.5))
-    if (i % stride === 0) captions.push({ index: i, x, y: 185, width: Math.min(slot * stride - 3, 2 * Math.min(x, CHART_SIZE - x) - 4) })
+    if (i % stride === 0) captions.push({
+      index: i, x, y: style.values ? 190 : 185, valueY: y(v) + (v < 0 ? 12 : -12),
+      width: Math.min(slot * stride - 3, 2 * Math.min(x, CHART_SIZE - x) - 4),
+    })
     return { x, y: y(v) }
   })
   if (kind === 'bar') {
@@ -55,15 +73,15 @@ export function chartPlot(kind: ChartKind, values: readonly number[]): Plot {
     }
   } else {
     const d = points.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ')
-    if (points.length > 1) marks.push({ shape: 'path', d, fill: 'none', stroke: color(0), strokeWidth: 4 })
+    if (points.length > 1) marks.push({ shape: 'path', d, fill: 'none', stroke: palette[0], strokeWidth: 4 })
     for (const [i, p] of points.entries()) {
-      marks.push({ shape: 'circle', cx: p.x, cy: p.y, r: Math.min(5, slot / 3), fill: color(i === 0 ? 0 : 2) })
+      marks.push({ shape: 'circle', cx: p.x, cy: p.y, r: Math.min(5, slot / 3), fill: color(i) })
     }
   }
   return { marks, captions }
 }
 
-function slices(values: number[], hole: number): Plot {
+function slices(values: number[], hole: number, color: (i: number) => string): Plot {
   const marks: ChartMark[] = []
   const captions: Caption[] = []
   const positive = values.map((v, i) => ({ v, i })).filter(({ v }) => v > 0)

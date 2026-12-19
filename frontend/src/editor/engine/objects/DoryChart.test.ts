@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHART_KINDS, sampleChart } from '../../charts/model'
+import { CHART_KINDS, DEFAULT_CHART_STYLE, sampleChart } from '../../charts/model'
 import { chartPlot } from '../../charts/geometry'
 import { deserializeObjects, serializeObject } from '../serialization'
 import { DoryChart } from './DoryChart'
@@ -12,6 +12,32 @@ const svgOf = (chart: DoryChart) => new DOMParser().parseFromString(
 )
 
 describe('DoryChart', () => {
+  it.each(CHART_KINDS)('keeps styled %s captions, marker colors and legends through serialization', async (kind) => {
+    const spec = sampleChart(kind)
+    spec.rows[0].color = '#102030'
+    spec.style = { ...DEFAULT_CHART_STYLE, palette: 'ocean', legend: true, values: true, format: 'percent', decimals: 2 }
+    const saved = serializeObject(new DoryChart({ chart: spec }))
+    const [restored] = await deserializeObjects([saved], ctx)
+    expect(serializeObject(restored).chart).toEqual(spec)
+    const svg = svgOf(restored as DoryChart)
+    expect(svg.querySelector('parsererror')).toBeNull()
+    expect(svg.documentElement.outerHTML).toContain('rgb(16,32,48)')
+    const labels = [...svg.querySelectorAll('text')].map((n) => n.textContent?.trim())
+    expect(labels.filter((s) => s === 'A')).toHaveLength(2)
+    expect(labels.some((s) => /\d+\.\d\d%/.test(s ?? ''))).toBe(true)
+  })
+
+  it('toggles axes, gridlines and labels independently and keeps circular plots free of axes', () => {
+    const spec = sampleChart('bar')
+    spec.style = { ...DEFAULT_CHART_STYLE, axes: false, labels: false }
+    const chart = new DoryChart({ chart: spec })
+    expect(svgOf(chart).querySelector('path, text')).toBeNull()
+    chart.set('chart', { ...spec, style: { ...spec.style, grid: true } })
+    expect(svgOf(chart).querySelectorAll('path')).toHaveLength(5)
+    chart.set('chart', { ...chart.chart, kind: 'pie' })
+    expect(svgOf(chart).querySelectorAll('path')).toHaveLength(4)
+  })
+
   it.each(CHART_KINDS)('round-trips %s data and transforms without saving derived shapes', async (kind) => {
     const spec = sampleChart(kind)
     spec.rows[0].label = 'A&B'
