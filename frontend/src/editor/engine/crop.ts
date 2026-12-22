@@ -241,8 +241,9 @@ export class CropSession {
       this.geometry.ghostCenter = { x: c.x, y: c.y }
       this.fitPicture()
     }
-    const ghostModified = (e: { target: FabricObject }): void => {
-      if (e.target !== this.ghost) return
+    const released = (): void => {
+      // A plain click or a Shift-click picks the dimmed picture too: the frame always gets its handles back.
+      if (!canvas.getActiveObjects().includes(this.ghost)) return
       // After Fabric ends the drag: switching the selection inside its own event re-enters it.
       queueMicrotask(() => {
         if (this.done) return
@@ -251,8 +252,8 @@ export class CropSession {
       })
     }
     canvas.on('object:moving', ghostMoving)
-    canvas.on('object:modified', ghostModified)
-    this.cleanups.push(() => canvas.off('object:moving', ghostMoving), () => canvas.off('object:modified', ghostModified))
+    canvas.on('mouse:up', released)
+    this.cleanups.push(() => canvas.off('object:moving', ghostMoving), () => canvas.off('mouse:up', released))
     const cleared = (): void => {
       if (!this.done) this.apply()
     }
@@ -301,11 +302,6 @@ export class CropSession {
     this.ghost.setPositionByOrigin(new Point(this.geometry.ghostCenter.x, this.geometry.ghostCenter.y), 'center', 'center')
     this.ghost.setCoords()
     this.writeImage(params)
-  }
-
-  /** Picture scale relative to the start of the session. */
-  get zoom(): number {
-    return this.geometry.sx / Math.abs(this.originalScale.scaleX || 1)
   }
 
   /**
