@@ -203,6 +203,12 @@ GUEST_ACCESS_ENABLED = env.bool("GUEST_ACCESS_ENABLED", default=True)
 UNSPLASH_ACCESS_KEY = env("UNSPLASH_ACCESS_KEY", default="")
 PEXELS_API_KEY = env("PEXELS_API_KEY", default="")
 PIXABAY_API_KEY = env("PIXABAY_API_KEY", default="")
+# A self-hosted photo archive (the `library` stock provider): its https address without a trailing slash, the
+# secret sent to it as a Bearer token, the tab's name and, optionally, the credit line shown under its photos.
+LIBRARY_URL = env("LIBRARY_URL", default="")
+LIBRARY_KEY = env("LIBRARY_KEY", default="")
+LIBRARY_LABEL = env("LIBRARY_LABEL", default="Library")
+LIBRARY_ATTRIBUTION = env("LIBRARY_ATTRIBUTION", default="")
 # Stock videos use keys of their own, so clip searches and photo searches don't share one quota; each falls
 # back to the photo key of the same provider.
 PEXELS_VIDEO_API_KEY = env("PEXELS_VIDEO_API_KEY", default="")
@@ -216,7 +222,7 @@ FREESOUND_LICENSES = env.list("FREESOUND_LICENSES", default=["cc0"])
 # ---- Stock photos (apps.assets.stock). A provider is on when its key is set and it is listed here; the
 # order is the order of the tabs. The per-key limits and cache times only hold across workers with a shared
 # cache (CACHE_URL=redis://… or dbcache://…). ----
-STOCK_PROVIDERS = env.list("STOCK_PROVIDERS", default=["unsplash", "pexels", "pixabay"])
+STOCK_PROVIDERS = env.list("STOCK_PROVIDERS", default=["unsplash", "pexels", "pixabay", "library"])
 STOCK_ALL_PROVIDERS = env.list("STOCK_ALL_PROVIDERS", default=[])  # searched by the "All" tab; empty: all
 STOCK_ALL_TIMEOUT_SECONDS = env.float("STOCK_ALL_TIMEOUT_SECONDS", default=4.0)
 STOCK_DEFAULT_TAB = env("STOCK_DEFAULT_TAB", default="all")  # "all" or a provider name
@@ -232,6 +238,7 @@ _STOCK_DEFAULTS = {
     "unsplash": (3600, False),
     "pexels": (3600, True),
     "pixabay": (86400, True),
+    "library": (600, False),  # shorter than the archive's signed image URLs last
     "freesound": (86400, False),
     "pexels_video": (3600, True),
     "pixabay_video": (86400, True),  # Pixabay asks for results to be cached for 24 h
