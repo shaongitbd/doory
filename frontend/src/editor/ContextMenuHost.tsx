@@ -23,16 +23,16 @@ export function ContextMenuHost() {
     const box = editor.activeView()?.canvas.getActiveObject()?.getBoundingRect()
     if (!box || selected.length === 0) return
     const templateDocument = selectionTemplate(selected, box)
-    const title = editor.state.title?.trim() ? `${editor.state.title.trim()} selection` : 'Selection'
+    const title = `${editor.state.title?.trim() || t.untitled} (${t.templates.selection})`
     const result = saveMyTemplate(currentMyTemplatesOwner(), { title, document: templateDocument })
-    if (result.ok) editor.toast('Saved selection as your template', 'success')
-    else if (result.reason === 'too-large') editor.toast('The selection is too large to save as a template', 'error')
-    else editor.toast('Couldn’t save the template in this browser', 'error')
+    if (result.ok) editor.toast(t.templates.savedSelection, 'success')
+    else if (result.reason === 'too-large') editor.toast(t.templates.selectionTooLarge, 'error')
+    else editor.toast(t.templates.saveFailed, 'error')
   }
 
   if (menu && selected.length > 0) {
     items.push({ id: 'my-template-sep', separator: true })
-    items.push({ id: 'my-template.save', label: 'Save selection as my template', icon: <Bookmark size={16} />, onSelect: saveSelectionAsTemplate })
+    items.push({ id: 'my-template.save', label: t.templates.saveSelection, icon: <Bookmark size={16} />, onSelect: saveSelectionAsTemplate })
   }
 
   if (!menu) return null

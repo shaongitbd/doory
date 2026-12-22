@@ -23,5 +23,6 @@ ENV NGINX_ENVSUBST_FILTER=NGINX_RESOLVER
 COPY --chmod=a+rX nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
+# Without the proxy settings: BusyBox wget would send even this loopback address through HTTP_PROXY, NO_PROXY or not.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+    CMD ["env", "-u", "HTTP_PROXY", "-u", "http_proxy", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]

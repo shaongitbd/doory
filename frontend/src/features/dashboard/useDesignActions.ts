@@ -49,11 +49,11 @@ export function useDesignActions() {
       try {
         const full = await designsApi.get(design.id)
         const result = saveMyTemplate(myTemplatesOwner(user?.id), { title: design.title, document: full.document })
-        if (result.ok) toast({ title: 'Saved as your template', description: design.title, variant: 'success' })
-        else if (result.reason === 'too-large') toast({ title: 'This design is too large to save as a template', variant: 'error' })
-        else toast({ title: 'Couldn’t save the template in this browser', variant: 'error' })
+        if (result.ok) toast({ title: msg('Saved as your template'), description: design.title, variant: 'success' })
+        else if (result.reason === 'too-large') toast({ title: msg('This design is too large to save as a template'), variant: 'error' })
+        else toast({ title: msg('Couldn’t save the template in this browser'), variant: 'error' })
       } catch (error) {
-        toast({ title: 'Couldn’t save the template', description: errorMessage(error), variant: 'error' })
+        toast({ title: msg('Couldn’t save the template'), description: errorMessage(error), variant: 'error' })
       }
     },
 

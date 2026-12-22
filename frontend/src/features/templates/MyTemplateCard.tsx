@@ -1,3 +1,4 @@
+import { msg } from '@/i18n/catalog'
 import { LayoutTemplate, Trash2 } from 'lucide-react'
 import type { MyTemplate } from '@/lib/myTemplates'
 import { formatRelative } from '@/lib/time'
@@ -34,11 +35,11 @@ export function MyTemplateCard({ template, onUse, using, onDelete }: MyTemplateC
       </div>
       <div className={styles.actions}>
         <Button size="sm" loading={using} onClick={() => onUse(template)}>
-          Use template
+          {msg('Use template')}
         </Button>
         {onDelete ? (
           <Button size="sm" variant="ghost" leftIcon={<Trash2 size={15} />} onClick={() => onDelete(template)}>
-            Delete
+            {msg('Delete')}
           </Button>
         ) : null}
       </div>

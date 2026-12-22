@@ -1467,6 +1467,16 @@ const english = {
     /** For a template whose size differs from the page: the page takes the template's size. */
     replaceResize: 'Use and resize this page',
     addAll: (n: number) => `Add all ${n} pages`,
+    mine: 'My templates',
+    chooseVariant: 'Choose a variant',
+    /** Followed by its number. */
+    variant: 'Variant',
+    saveSelection: 'Save selection as my template',
+    /** Names a template made from a selection: “Poster (selection)”. */
+    selection: 'selection',
+    savedSelection: 'Saved selection as your template',
+    selectionTooLarge: 'The selection is too large to save as a template',
+    saveFailed: 'Couldn’t save the template in this browser',
   },
   brand: {
     gateTitle: 'Keep your brand in one place',

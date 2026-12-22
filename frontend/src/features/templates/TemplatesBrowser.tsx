@@ -93,16 +93,16 @@ export function TemplatesBrowser({ showMine = false }: TemplatesBrowserProps = {
         <section className={styles.mine} aria-labelledby="my-templates-heading">
           <div className={styles.mineHeader}>
             <h2 id="my-templates-heading" className={styles.mineTitle}>
-              My templates
+              {msg('My templates')}
             </h2>
             {mine.length > 0 ? (
               <Link to="/dashboard/my-templates" className={styles.mineLink}>
-                Manage{mine.length > MAX_MY_TEMPLATES ? ` all ${mine.length}` : ''}
+                {mine.length > MAX_MY_TEMPLATES ? msg('Manage all {count}', { count: mine.length }) : msg('Manage')}
               </Link>
             ) : null}
           </div>
           {mine.length === 0 ? (
-            <p className={styles.mineEmpty}>Right-click a design or a selection in the editor and choose “Save as my template” to see it here.</p>
+            <p className={styles.mineEmpty}>{msg('Choose “Save as my template” in the menu of a design, or right-click a selection in the editor, to keep it here.')}</p>
           ) : (
             <div className={styles.mineGrid}>
               {mine.slice(0, MAX_MY_TEMPLATES).map((template) => (

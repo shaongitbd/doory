@@ -1,3 +1,4 @@
+import { msg } from '@/i18n/catalog'
 import type { DocObject, DoryDocument } from '@/types/document'
 import { newId } from './document'
 import { safeGetItem, safeSetItem } from './storage'
@@ -58,7 +59,7 @@ export function saveMyTemplate(owner: string, input: { title: string; document: 
   if (!isDocument(input.document)) return { ok: false, reason: 'invalid' }
   const template: MyTemplate = {
     id: newId(),
-    title: input.title.trim() || 'Untitled template',
+    title: input.title.trim() || msg('Untitled template'),
     document: cloneDocument(input.document),
     createdAt: Date.now(),
   }

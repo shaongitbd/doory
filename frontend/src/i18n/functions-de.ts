@@ -138,7 +138,7 @@ export const functions: Record<string, (...args: never[]) => string> = {
   "collab.presence.stack": (n: number): string => `${people(n)} hier`,
   "collab.presence.stackLabel": (names: string): string => `Personen in diesem Design: ${names}`,
   "collab.status.live": (n: number): string => (n > 1 ? `Live · ${people(n)}` : 'Live'),
-  "collab.status.viewing": (n: number): string => (n > 1 ? `Live ansehen · ${people(n)}` : 'Live ansehen'),
+  "collab.status.viewing": (n: number): string => (n > 1 ? `Live-Ansicht · ${people(n)}` : 'Live-Ansicht'),
   "comments.announce.opened": (number: number) => `Kommentar ${number} geöffnet`,
   "comments.charactersLeft": (n: number) => `Noch ${n} Zeichen`,
   "comments.failed.rateLimited": (seconds: number | null) => (seconds ? `Du kommentierst sehr schnell. Versuche es in ${seconds} ${plural(seconds, 'Sekunde', 'Sekunden')} erneut.` : 'Du kommentierst sehr schnell. Versuche es gleich noch einmal.'),
