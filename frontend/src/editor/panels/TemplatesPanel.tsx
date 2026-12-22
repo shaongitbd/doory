@@ -195,10 +195,10 @@ export function TemplatesPanel({ close }: { close: () => void }) {
     if (variants.length < 2) return []
     return [
       { id: 'variant-sep', separator: true },
-      { id: 'variant-heading', heading: true, label: 'Choose a variant' },
+      { id: 'variant-heading', heading: true, label: t.templates.chooseVariant },
       ...variants.map((variant, index) => ({
         id: `variant-${index}`,
-        label: choice.document?.pages[index]?.name?.trim() || `Variant ${index + 1}`,
+        label: choice.document?.pages[index]?.name?.trim() || `${t.templates.variant} ${index + 1}`,
         hint: formatSize({ width: variant.width, height: variant.height }, editor.state.doc.unit),
         tile: true,
         onSelect: () => applyVariant(variant),
@@ -227,8 +227,8 @@ export function TemplatesPanel({ close }: { close: () => void }) {
       <CategoryMenu name={t.templates.category} label={label} entries={menu.entries} activeId={filterKey(filter)} onSelect={(id) => setFilter(menu.byId.get(id) ?? { type: 'all' })} testId="template-category" />
 
       {hasMine ? (
-        <section className={styles.mine} aria-label="My templates" data-testid="my-template-grid">
-          <h3 className={styles.mineTitle}>My templates</h3>
+        <section className={styles.mine} aria-label={t.templates.mine} data-testid="my-template-grid">
+          <h3 className={styles.mineTitle}>{t.templates.mine}</h3>
           <div className={styles.grid}>
             {mineFiltered.map((tpl) => (
               <div key={tpl.id} className={styles.item}>

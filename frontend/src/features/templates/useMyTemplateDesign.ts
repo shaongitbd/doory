@@ -1,3 +1,4 @@
+import { msg } from '@/i18n/catalog'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { errorMessage } from '@/features/dashboard/errorMessage'
@@ -24,7 +25,7 @@ export function useMyTemplateDesign() {
       })
       navigate(`/design/${design.id}`)
     } catch (error) {
-      toast({ title: 'Couldn’t create a design from this template', description: errorMessage(error), variant: 'error' })
+      toast({ title: msg('Couldn’t create a design from this template'), description: errorMessage(error), variant: 'error' })
       setWorking(null)
     }
   }

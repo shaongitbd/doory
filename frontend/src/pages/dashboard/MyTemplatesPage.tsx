@@ -1,3 +1,4 @@
+import { msg } from '@/i18n/catalog'
 import { Bookmark } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '@/features/auth/AuthProvider'
@@ -12,7 +13,7 @@ import styles from './MyTemplatesPage.module.css'
 
 /** Designs the user kept as personal templates, stored in this browser. */
 export default function MyTemplatesPage() {
-  usePageTitle('My templates')
+  usePageTitle(msg('My templates'))
   const { user } = useAuth()
   const owner = myTemplatesOwner(user?.id)
   const templates = useMyTemplates(owner)
@@ -28,15 +29,15 @@ export default function MyTemplatesPage() {
   return (
     <div className={pageStyles.page}>
       <header className={pageStyles.heading}>
-        <h1 className={pageStyles.title}>My templates</h1>
-        <p className={pageStyles.lead}>Designs you saved as templates. They live in this browser and belong to your account.</p>
+        <h1 className={pageStyles.title}>{msg('My templates')}</h1>
+        <p className={pageStyles.lead}>{msg('Designs you saved as templates. They are kept in this browser only, for your account.')}</p>
       </header>
 
       {templates.length === 0 ? (
         <EmptyState
           icon={<Bookmark size={28} />}
-          title="No saved templates yet"
-          description="Open the actions menu of a design and choose “Save as my template”. You can also right-click a selection in the editor."
+          title={msg('No saved templates yet')}
+          description={msg('Choose “Save as my template” in the menu of a design, or right-click a selection in the editor, to keep it here.')}
         />
       ) : (
         <div className={styles.grid}>
@@ -54,9 +55,9 @@ export default function MyTemplatesPage() {
 
       <ConfirmDialog
         open={pendingDelete !== null}
-        title="Delete this template?"
-        description={pendingDelete ? `“${pendingDelete.title}” will be removed from this browser. Designs already made from it are not affected.` : undefined}
-        confirmLabel="Delete template"
+        title={msg('Delete this template?')}
+        description={pendingDelete ? msg('“{title}” will be removed from this browser. Designs already made from it are not affected.', { title: pendingDelete.title }) : undefined}
+        confirmLabel={msg('Delete template')}
         tone="danger"
         onConfirm={deleteTemplate}
         onCancel={() => setPendingDelete(null)}

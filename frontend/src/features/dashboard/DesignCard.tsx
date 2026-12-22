@@ -83,7 +83,7 @@ export function DesignCard({ design, layout, selected, selectionActive, dragIds,
           <MenuItem icon={<Copy size={16} />} onSelect={() => actions.duplicate(design)}>
             {msg("Duplicate")}</MenuItem>
           <MenuItem icon={<Bookmark size={16} />} onSelect={() => void actions.saveAsTemplate(design)}>
-            Save as my template</MenuItem>
+            {msg("Save as my template")}</MenuItem>
           <MenuItem icon={<Star size={16} />} onSelect={() => actions.toggleStar(design)}>
             {design.starred ? msg('Unstar') : msg('Star')}
           </MenuItem>
