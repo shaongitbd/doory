@@ -44,7 +44,7 @@
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.13.0",
+    "react-router-dom": "^7.18.8",
     "webm-muxer": "^5.1.4",
     "y-protocols": "^1.0.7",
     "yjs": "^13.6.33",
@@ -72,7 +72,7 @@
     "msw": "^2.15.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.74.0",
-    "vite": "^8.3.4",
+    "vite": "^8.4.5",
     "vitest": "^5.0.4"
   }
 }
