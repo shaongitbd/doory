@@ -198,6 +198,7 @@ jobs:
           for attempt in $(seq 1 60); do
             if curl -fsS http://localhost:8080/api/v1/health/; then break; fi
             if [ "$attempt" = 60 ]; then echo "The API did not answer." >&2; exit 1; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' app)" != true ]; then echo "The container stopped." >&2; exit 1; fi
             sleep 3
           done
           # The site itself, a PDF from the bundled Chromium, and all servers still up after a while (the container

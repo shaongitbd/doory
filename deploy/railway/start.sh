@@ -8,6 +8,9 @@ set -euo pipefail
 if [ "$(id -u)" = "0" ]; then
     mkdir -p "${MEDIA_ROOT:-/app/media}" "${EXPORT_STORAGE_ROOT:-/app/exports}"
     chown doory:doory "${MEDIA_ROOT:-/app/media}" "${EXPORT_STORAGE_ROOT:-/app/exports}"
+    # And the container's output: nginx opens /dev/stdout by name for its access log, which plain Docker otherwise
+    # allows only root.
+    chown --dereference doory "/proc/$$/fd/1" "/proc/$$/fd/2" 2>/dev/null || true
     exec gosu doory "$0" "$@"
 fi
 
