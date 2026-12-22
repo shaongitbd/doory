@@ -27,6 +27,7 @@ class Grant:
     link_id: uuid.UUID | None
     title: str
     revision: int
+    link_password: str = ""  # hash of the link's password at the time, to notice when it is changed
 
 
 class Forbidden(Exception):
@@ -72,7 +73,7 @@ def link_grant(design_id: uuid.UUID, token: str, password: str | None, client_ip
     except PasswordLocked as exc:
         raise Locked(exc.retry_after) from None
     record_access(link)
-    return Grant(link.role, link.pk, link.design.title, link.design.revision)
+    return Grant(link.role, link.pk, link.design.title, link.design.revision, link.password_hash)
 
 
 # ---------------------------------------------------------------------------------------------

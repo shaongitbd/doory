@@ -1240,6 +1240,7 @@
   "collab.notice.full": "這份設計的協作人數已達上限。視窗會持續嘗試連線，有人離開後便會自動加入。",
   "collab.notice.fullTitle": "協作人數已滿",
   "collab.notice.linkExpired": "這份設計的分享連結已過期。",
+  "collab.notice.linkPasswordChanged": "此分享連結的密碼已變更。請重新載入頁面並輸入新密碼。",
   "collab.notice.linkRevoked": "這份設計的分享連結已停用。",
   "collab.notice.passwordNeeded": "此連結需要密碼。",
   "collab.notice.reload": "重新載入",

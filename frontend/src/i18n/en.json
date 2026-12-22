@@ -1240,6 +1240,7 @@
   "collab.notice.full": "It already has the most people it allows. This window keeps trying and joins when somebody leaves.",
   "collab.notice.fullTitle": "This design is full",
   "collab.notice.linkExpired": "The share link for this design has expired.",
+  "collab.notice.linkPasswordChanged": "The password of this share link was changed. Reload to enter the new one.",
   "collab.notice.linkRevoked": "The share link for this design was turned off.",
   "collab.notice.passwordNeeded": "This link needs its password.",
   "collab.notice.reload": "Reload",

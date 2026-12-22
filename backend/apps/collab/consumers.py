@@ -187,6 +187,7 @@ class CollabConsumer(AsyncWebsocketConsumer):
             session_key=getattr(self.scope.get("session"), "session_key", None),
             connection_id=admission.connection_id,
             transport=self,
+            link_password=grant.link_password,
         )
         try:
             room = await self._join(member)

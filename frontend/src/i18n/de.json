@@ -1240,6 +1240,7 @@
   "collab.notice.full": "Die maximal zulässige Personenzahl ist erreicht. Dieses Fenster versucht es weiter und verbindet sich, sobald jemand das Design verlässt.",
   "collab.notice.fullTitle": "Dieses Design ist voll",
   "collab.notice.linkExpired": "Der Freigabelink für dieses Design ist abgelaufen.",
+  "collab.notice.linkPasswordChanged": "Das Passwort dieses Freigabelinks wurde geändert. Lade die Seite neu, um das neue einzugeben.",
   "collab.notice.linkRevoked": "Der Freigabelink für dieses Design wurde deaktiviert.",
   "collab.notice.passwordNeeded": "Für diesen Link ist ein Passwort erforderlich.",
   "collab.notice.reload": "Neu laden",

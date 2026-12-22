@@ -26,6 +26,7 @@ export const collab = {
     accessRemoved: 'Your access to this design was removed.',
     linkRevoked: 'The share link for this design was turned off.',
     linkExpired: 'The share link for this design has expired.',
+    linkPasswordChanged: 'The password of this share link was changed. Reload to enter the new one.',
     accountDisabled: 'This account is no longer active.',
     passwordNeeded: 'This link needs its password.',
     unsentTitle: 'Some of your changes were not saved',

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from importlib import import_module
 
@@ -373,6 +373,7 @@ class MemberCheck:
     role: str
     link_id: uuid.UUID | None
     session_key: str | None
+    link_password: str = field(default="", repr=False)
 
 
 @dataclass
@@ -396,11 +397,15 @@ def _session_valid(session_key: str | None, user: User) -> bool:
     return any(constant_time_compare(recorded, candidate) for candidate in accepted)
 
 
-def _link_problem(link_id: uuid.UUID, role: str, valid: dict[uuid.UUID, ShareLink]) -> str:
-    link = valid.get(link_id)
+def _link_problem(member: MemberCheck, valid: dict[uuid.UUID, ShareLink]) -> str:
+    link = valid.get(member.link_id)
     if link is not None:
-        return "role_changed" if link.role != role else ""
-    stored = ShareLink.objects.filter(pk=link_id).first()
+        # A new password shuts out whoever came in with the old one (or before there was any) until they enter
+        # the new one. Taking the password off lets more people in, so nobody has to leave.
+        if link.password_hash and link.password_hash != member.link_password:
+            return "link_password_changed"
+        return "role_changed" if link.role != member.role else ""
+    stored = ShareLink.objects.filter(pk=member.link_id).first()
     if stored is not None and stored.is_expired():
         return "link_expired"
     return "link_revoked"
@@ -426,7 +431,7 @@ def check_access(design_id: uuid.UUID, members: list[MemberCheck]) -> AccessRepo
         elif not _session_valid(member.session_key, user):
             closed[member.member_id] = "session_ended"
         elif member.link_id is not None:
-            problem = _link_problem(member.link_id, member.role, valid_links)
+            problem = _link_problem(member, valid_links)
             if problem:
                 closed[member.member_id] = problem
         elif member.role != "owner" or design["owner_id"] != member.user_id:
