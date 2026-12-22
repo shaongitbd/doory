@@ -78,6 +78,12 @@ def summarize_object(obj: dict) -> dict:
             out["mask"] = obj["maskShape"]
     elif kind == "qr":
         out["qr_text"] = (obj.get("qr") or {}).get("text")
+    elif kind == "table":
+        layout = obj.get("table")
+        if isinstance(layout, dict):
+            for axis in ("rows", "columns"):
+                if isinstance(layout.get(axis), list):
+                    out[axis] = len(layout[axis])
     elif kind == "image-grid":
         spec = image_grid_spec(obj)
         assert spec is not None

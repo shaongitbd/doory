@@ -1,5 +1,5 @@
 import { msg } from '@/i18n/catalog'
-import { Copy, ExternalLink, FolderInput, MoreHorizontal, Pencil, Star, Trash2 } from 'lucide-react'
+import { Bookmark, Copy, ExternalLink, FolderInput, MoreHorizontal, Pencil, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { designKind, getPreset } from '@/features/presets'
@@ -82,6 +82,8 @@ export function DesignCard({ design, layout, selected, selectionActive, dragIds,
             {msg("Rename")}</MenuItem>
           <MenuItem icon={<Copy size={16} />} onSelect={() => actions.duplicate(design)}>
             {msg("Duplicate")}</MenuItem>
+          <MenuItem icon={<Bookmark size={16} />} onSelect={() => void actions.saveAsTemplate(design)}>
+            Save as my template</MenuItem>
           <MenuItem icon={<Star size={16} />} onSelect={() => actions.toggleStar(design)}>
             {design.starred ? msg('Unstar') : msg('Star')}
           </MenuItem>

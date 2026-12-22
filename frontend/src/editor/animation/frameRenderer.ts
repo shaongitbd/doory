@@ -17,6 +17,7 @@ import { type ClipLook, drawWithLook, lookOf } from '../clips/look'
 import { type Clip, clipPlaysAt, clipShownAt, clipTimeAt, readClip } from '../clips/model'
 import { asDory } from '../engine/objects/dory'
 import { type BuiltBackground, buildBackground } from '../engine/objects/background'
+import { shapeEffectPadding } from '../engine/objects/shapeBlur'
 import { renderableObjects } from '../engine/render'
 import { type LoadContext, deserializeObjects } from '../engine/serialization'
 import { type Surface, context2d, createCanvas, drawBlurred } from './canvasFx'
@@ -139,9 +140,9 @@ interface Rect {
 /** Page px to grow a bounding box by so that the shadow and glow of the object fit in its tile. */
 function shadowPad(obj: FabricObject): number {
   const shadow = obj.shadow
-  if (!shadow) return 2
   const scale = Math.max(Math.abs(obj.scaleX ?? 1), Math.abs(obj.scaleY ?? 1))
-  return Math.ceil((shadow.blur + Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY))) * scale) + 4
+  const nativePad = shadow ? Math.ceil((shadow.blur + Math.max(Math.abs(shadow.offsetX), Math.abs(shadow.offsetY))) * scale) + 4 : 2
+  return Math.max(nativePad, shapeEffectPadding(obj))
 }
 
 function unionRect(rects: readonly Rect[]): Rect {

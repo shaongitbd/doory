@@ -8,6 +8,7 @@ import { t } from '../strings'
 import ed from '../chrome/ed.module.css'
 import { CHART_KINDS, type ChartKind, chartSvg } from './charts'
 import { pageCentre } from './insertAt'
+import { TablePicker } from './TablePicker'
 import styles from './Drawers.module.css'
 
 interface ShapeCard {
@@ -95,6 +96,7 @@ export function ShapesDrawer({ close }: PanelProps) {
   return (
     <>
       {group(t.drawers.basicShapes, basic)}
+      <TablePicker close={close} />
       {group(t.drawers.decorative, decorative)}
       {group(t.drawers.moreBasics, moreBasics)}
       {group(t.drawers.linesAndArrows, lines)}

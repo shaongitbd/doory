@@ -7,6 +7,7 @@
  */
 import { ActiveSelection, Circle, controlsUtils, Ellipse, type FabricObject, IText, Path, Polygon, Polyline, Rect, Textbox, Triangle } from 'fabric'
 import { DoryLine, installLineControls } from './DoryLine'
+import { DoryTable } from './DoryTable'
 import { asDory } from './dory'
 
 const ROTATE_RADIUS = 7
@@ -69,22 +70,22 @@ export function customizeControls(obj: FabricObject): void {
       }
     | undefined
   >
-  const imageGrid = asDory(obj).imageGrid !== undefined
-  if (imageGrid) obj.set({ lockScalingFlip: true, lockSkewingX: true, lockSkewingY: true })
+  const grid = asDory(obj).imageGrid !== undefined || obj instanceof DoryTable
+  if (grid) obj.set({ lockScalingFlip: true, lockSkewingX: true, lockSkewingY: true })
   // Text: the side handles set the wrap width of a text box (not while it rides a curve), a top or bottom handle
-  // would only distort the glyphs. Shapes keep every handle; everything else (photos, groups, stickers) only the corners.
+  // would only distort the glyphs. Shapes, tables and grids keep every handle. Photos and ordinary groups keep corners.
   const sidesOnly = obj instanceof IText
   const wrapWidth = obj instanceof Textbox && !(typeof (obj as { curveAmount?: number }).curveAmount === 'number' && (obj as { curveAmount?: number }).curveAmount !== 0)
   for (const name of EDGES) {
     const control = controls[name]
     if (!control) continue
     if (sidesOnly) control.visible = wrapWidth && (name === 'ml' || name === 'mr')
-    else control.visible = isShape(obj) || imageGrid
-    if (imageGrid && (name === 'ml' || name === 'mr')) {
+    else control.visible = isShape(obj) || grid
+    if (grid && (name === 'ml' || name === 'mr')) {
       control.actionHandler = controlsUtils.scalingX
       control.actionName = 'scaleX'
       control.getActionName = () => 'scaleX'
-    } else if (imageGrid && (name === 'mt' || name === 'mb')) {
+    } else if (grid && (name === 'mt' || name === 'mb')) {
       control.actionHandler = controlsUtils.scalingY
       control.actionName = 'scaleY'
       control.getActionName = () => 'scaleY'

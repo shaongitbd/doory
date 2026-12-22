@@ -1,5 +1,5 @@
 import { type Browser, expect, test } from '@playwright/test'
-import { type Account, type Client, addShape, call, createAccounts, createDesign, createLink, document_, documentOf, nudge, objectById, objects, open, rect, redo, saveNow, select, setOpacity, undo, whenLive } from './helpers'
+import { type Account, type Client, addShape, call, createAccounts, createDesign, createLink, document_, documentOf, nudge, objectById, objects, open, rect, redo, saveNow, select, setOpacity, toClient, undo, whenLive } from './helpers'
 
 let accounts: Record<string, Account>
 
@@ -31,6 +31,31 @@ test('an edit by one person appears for the other, in both directions', async ({
   expect((await objects(ada.page)).map((o) => o.id)).toEqual((await objects(bo.page)).map((o) => o.id))
   await ada.context.close()
   await bo.context.close()
+})
+
+test('two editors can type into different cells of the same table', async ({ browser }) => {
+  const { ada, bo } = await twoEditors(browser)
+  await ada.page.getByTestId('ed-add-entry-shapes').click()
+  await ada.page.locator('summary').filter({ hasText: /^Table$/ }).click()
+  await ada.page.getByTestId('table-size-2-2').click()
+  await expect.poll(async () => (await objects(bo.page)).at(-1)?.type).toBe('dorytable')
+  const editors = [ada, bo]
+  const inputs = await Promise.all(editors.map(async ({ page }, index) => {
+    const { x, y } = await toClient(page, index ? 560 : 240, 273)
+    await page.mouse.dblclick(x, y)
+    const input = page.getByTestId('table-cell-input')
+    await expect(input).toBeFocused()
+    return input
+  }))
+  await Promise.all([inputs[0].fill('Lunch'), inputs[1].fill('AED 30')])
+  for (const { page } of editors) {
+    await expect.poll(async () => JSON.stringify((await objects(page)).at(-1))).toContain('Lunch')
+    await expect.poll(async () => JSON.stringify((await objects(page)).at(-1))).toContain('AED 30')
+  }
+  await inputs[0].fill('Dinner')
+  await expect.poll(async () => JSON.stringify((await objects(bo.page)).at(-1))).toContain('Dinner')
+  expect(await document_(ada.page)).toEqual(await document_(bo.page))
+  await Promise.all(editors.map(({ context }) => context.close()))
 })
 
 test('edits of different objects and of different properties both survive', async ({ browser }) => {

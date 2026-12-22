@@ -11,6 +11,7 @@
  *   textbox · itext · rect · ellipse · circle · triangle · polygon · polyline · path · image · group
  *   doryline (line / arrow with optional arrow heads)
  *   dorychart (editable chart with category labels and one numeric series)
+ *   dorytable (track layout and sparse cell values keyed by row and column IDs)
  *
  * Doory-specific props (all optional) are listed in EXTRA_PROPS below and typed in
  * types/document.ts.

@@ -8,7 +8,8 @@ import { ElementSection, LineSection, PlaceholderSection, QrSection, ShapeSectio
 import { TextSection } from '../toolbar/sections/text'
 import { loadable } from '../ui/loadable'
 
-// Only needed once a video clip is selected: its code comes with the first one.
+// Load specialized controls when the user selects the corresponding object.
+const TableSection = loadable(() => import('../toolbar/sections/table').then((m) => m.TableSection), { fallback: null })
 const ClipSection = loadable(() => import('../toolbar/sections/clip').then((m) => m.ClipSection), { fallback: null })
 const ImageGridSection = loadable(() => import('../toolbar/sections/imageGrid').then((m) => m.ImageGridSection), { fallback: null })
 const ChartSection = loadable(() => import('../toolbar/sections/chart').then((m) => m.ChartSection), { fallback: null })
@@ -24,6 +25,7 @@ export function registerBuiltinToolbarSections(): void {
   registerToolbarSection({ id: 'crop', order: 0, appliesTo: (_s, state) => state.ui.cropping !== null, component: CropSection })
   registerToolbarSection({ id: 'page', order: 10, appliesTo: (sel, state) => sel.ids.length === 0 && state.ui.cropping === null, component: PageSection })
   registerToolbarSection({ id: 'text', order: 10, appliesTo: (sel) => onlyKind(sel.kinds, 'text'), component: TextSection })
+  registerToolbarSection({ id: 'table', order: 10, appliesTo: (sel) => onlyKind(sel.kinds, 'table') && sel.ids.length === 1 && !sel.locked, component: TableSection })
   registerToolbarSection({ id: 'shape', order: 10, appliesTo: (sel) => onlyKind(sel.kinds, 'shape') && sel.ids.length === 1, component: ShapeSection })
   registerToolbarSection({ id: 'line', order: 10, appliesTo: (sel) => onlyKind(sel.kinds, 'line') && sel.ids.length === 1, component: LineSection })
   registerToolbarSection({ id: 'chart', order: 10, appliesTo: (sel) => onlyKind(sel.kinds, 'chart') && sel.ids.length === 1, component: ChartSection })

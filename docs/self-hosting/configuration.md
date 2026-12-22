@@ -223,17 +223,21 @@ See [stock-media.md](../integrations/stock-media.md).
 | `UNSPLASH_ACCESS_KEY` | | API key for the `unsplash` provider |
 | `PEXELS_API_KEY` | | API key for the `pexels` provider |
 | `PIXABAY_API_KEY` | | API key for the `pixabay` provider |
+| `LIBRARY_URL` | | Address of your own photo archive for the `library` provider: `https://`, no trailing slash, no port. See [the archive contract](../integrations/stock-media.md#your-own-photo-archive) |
+| `LIBRARY_KEY` | | Secret sent to the archive as `Authorization: Bearer <key>`. The provider is off while this or `LIBRARY_URL` is empty |
+| `LIBRARY_LABEL` | `Library` | Name of the archive's tab |
+| `LIBRARY_ATTRIBUTION` | `Photos from <label>` | Credit line shown under the archive's photos |
 | `PEXELS_VIDEO_API_KEY` | `PEXELS_API_KEY` | API key for the `pexels_video` provider (stock videos), so clip searches have a quota of their own |
 | `PIXABAY_VIDEO_API_KEY` | `PIXABAY_API_KEY` | API key for the `pixabay_video` provider (stock videos) |
 | `STOCK_VIDEO_PROVIDERS` | `pexels_video,pixabay_video` | Video providers to offer, in tab order. A provider appears only when it has a key and the server [takes video](video.md) |
-| `STOCK_PROVIDERS` | `unsplash,pexels,pixabay` | Providers to offer, in tab order. A provider appears only when its key is set |
+| `STOCK_PROVIDERS` | `unsplash,pexels,pixabay,library` | Providers to offer, in tab order. A provider appears only when its key is set (for `library`: its address and key) |
 | `STOCK_ALL_PROVIDERS` | all of them | Providers the "All" tab searches |
 | `STOCK_ALL_TIMEOUT_SECONDS` | `4` | How long the "All" tab waits for each provider |
 | `STOCK_DEFAULT_TAB` | `all` | Tab that opens first: `all` or a provider name |
 | `STOCK_LANG_FROM_UI` | `true` | Search in the interface language, where the provider supports it |
 | `STOCK_PIXABAY_IMAGE_TYPE` | `photo` | `photo`, `illustration`, `vector` or `all` |
 | `STOCK_<PROVIDER>_RATE` | `60/m` for freesound, `200/h` for pexels_video | Limit on calls per API key across all users, e.g. `5000/h` or `100/m`. Without it, a provider is paused only when it answers 429 |
-| `STOCK_<PROVIDER>_CACHE_SECONDS` | `3600` (`86400` for pixabay, pixabay_video and freesound) | How long search results are cached |
+| `STOCK_<PROVIDER>_CACHE_SECONDS` | `3600` (`86400` for pixabay, pixabay_video and freesound, `600` for library) | How long search results are cached |
 | `STOCK_<PROVIDER>_SAFESEARCH` | off for unsplash, on for the others | Ask the provider to filter out unsafe results |
 | `FREESOUND_API_KEY` | | API key for the Freesound tab in the Audio tool |
 | `FREESOUND_LICENSES` | `cc0` | Licences to offer: `cc0`, or `cc0,by` to also allow CC BY (the editor then lists the credits to publish). Freesound's API terms cover non-commercial use; a commercial service needs an agreement with Freesound first |

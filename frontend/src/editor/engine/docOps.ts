@@ -13,6 +13,7 @@ import {
 } from '@/types/document'
 import { normalizeColor } from './colors'
 import { primaryFamily } from './text/fontStack'
+import { cellKey, positions, readCell, readLayout } from '../tables/model'
 
 export interface PageSize {
   width: number
@@ -194,7 +195,19 @@ export function fontsInObjects(objects: readonly DocObject[]): FontUse[] {
     for (const ch of text.slice(0, 20_000)) entry.charSet.add(ch)
   }
   walkObjects(objects, (o) => {
-    if (typeof o.type !== 'string' || !/text/i.test(o.type)) return
+    if (typeof o.type !== 'string') return
+    if (o.type.toLowerCase() === 'dorytable') {
+      const layout = readLayout(o.table)
+      if (!layout) return
+      for (const at of positions(layout)) {
+        const value = o[cellKey(layout, at)]
+        if (!value) continue
+        const cell = readCell(value, layout)
+        if (cell.text) add(cell.fontFamily, cell.bold ? 700 : 400, 'normal', cell.text)
+      }
+      return
+    }
+    if (!/text/i.test(o.type)) return
     const text = typeof o.text === 'string' ? o.text : ''
     add(o.fontFamily, o.fontWeight, o.fontStyle, text)
     const styles = o.styles

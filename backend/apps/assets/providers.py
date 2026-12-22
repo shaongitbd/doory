@@ -36,6 +36,7 @@ _UNSAFE_URL_CHARS = re.compile(r"[\x00-\x20\x7f-\uffff\\]")
 _UNSPLASH_ID = re.compile(r"[A-Za-z0-9_-]{5,40}")
 _PEXELS_ID = re.compile(r"[0-9]{1,12}")
 _PIXABAY_ID = re.compile(r"[0-9]{1,12}")
+_LIBRARY_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _KEY_IN_URL = re.compile(r"([?&]key=)[^&\s\"']+")
 
 logger = logging.getLogger(__name__)
@@ -582,8 +583,91 @@ class PixabayProvider(StockProvider):
         return ResolvedPhoto(photo=photo, download_url=download)
 
 
+class LibraryProvider(StockProvider):
+    """A self-hosted photo archive that speaks the small `/search` and `/photos/<id>` contract
+    (docs/integrations/stock-media.md). One archive, so its address and key come from settings; its image
+    URLs must stay on the archive's own host like every other provider's stay on its CDN."""
+
+    name = "library"
+    url_lifetime_seconds = 60 * 60  # the archive's signed image URLs last at least an hour
+
+    @property
+    def label(self) -> str:
+        return settings.LIBRARY_LABEL.strip() or "Library"
+
+    @property
+    def attribution(self) -> str:
+        return settings.LIBRARY_ATTRIBUTION.strip() or f"Photos from {self.label}"
+
+    def _base(self) -> str | None:
+        """`LIBRARY_URL` without a trailing slash when it is plain https (no credentials, no odd port)."""
+        url = settings.LIBRARY_URL.strip().rstrip("/")
+        try:
+            return check_https_host(url, frozenset({urlsplit(url).hostname or ""})) if url else None
+        except (ProviderError, ValueError):
+            return None
+
+    @property
+    def configured(self) -> bool:
+        return self._base() is not None and super().configured
+
+    @property
+    def home_url(self) -> str:
+        parts = urlsplit(self._base() or "")
+        return f"https://{parts.hostname}/" if parts.hostname else ""
+
+    @property
+    def image_hosts(self) -> frozenset[str]:
+        host = urlsplit(self._base() or "").hostname
+        return frozenset({host}) if host else frozenset()
+
+    def _key(self) -> str:
+        return settings.LIBRARY_KEY
+
+    def _headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self._key()}"}
+
+    def valid_id(self, photo_id: str) -> bool:
+        return _LIBRARY_ID.fullmatch(photo_id) is not None
+
+    def _photo(self, item: object) -> StockPhoto | None:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not self.valid_id(item["id"]):
+            return None
+        thumb, full = self._checked(item.get("thumb_url")), self._checked(item.get("url"))
+        if not thumb or not full:
+            return None
+        return StockPhoto(
+            id=item["id"],
+            provider=self.name,
+            thumb_url=thumb,
+            preview_url=full,
+            width=_as_int(item.get("width")),
+            height=_as_int(item.get("height")),
+            author=_as_str(item.get("author"), 100),
+            author_url="",
+            source_url=_https_link(item.get("page_url")),
+        )
+
+    def search(
+        self, query: str, page: int, per_page: int, options: Mapping[str, str] | None = None
+    ) -> SearchPage:
+        data = self._api(f"{self._base()}/search", params={"q": query, "page": page, "per_page": per_page})
+        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+            raise ProviderError("Unexpected provider response.")
+        total = _as_int(data.get("total"))
+        photos = [photo for photo in map(self._photo, data["results"]) if photo]
+        return SearchPage(total, _next_page(total, page, per_page), photos)
+
+    def resolve(self, photo_id: str) -> ResolvedPhoto:
+        data = self._api(f"{self._base()}/photos/{photo_id}")
+        photo = self._photo(data)
+        if photo is None or photo.id != photo_id:
+            raise ProviderError("Unexpected provider response.")
+        return ResolvedPhoto(photo=photo, download_url=photo.preview_url)  # `url` is the large original
+
+
 PROVIDERS: dict[str, StockProvider] = {
-    p.name: p for p in (UnsplashProvider(), PexelsProvider(), PixabayProvider())
+    p.name: p for p in (UnsplashProvider(), PexelsProvider(), PixabayProvider(), LibraryProvider())
 }
 
 
