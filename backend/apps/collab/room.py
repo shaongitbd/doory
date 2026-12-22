@@ -49,6 +49,7 @@ PALETTE = (
 CLOSE_FOR_REASON = {
     "link_revoked": 4403,
     "link_expired": 4403,
+    "link_password_changed": 4403,
     "role_changed": 4403,
     "account_disabled": 4403,
     "session_ended": 4401,
@@ -100,6 +101,7 @@ class Member:
     session_key: str | None
     connection_id: uuid.UUID
     transport: Transport
+    link_password: str = field(default="", repr=False)  # the link's password hash when they came in
     last_seen: float = 0.0
     controlled: set[int] = field(default_factory=set)
     outbox: asyncio.Queue = field(default_factory=lambda: asyncio.Queue(maxsize=OUTBOX_LIMIT))
@@ -650,7 +652,7 @@ class Room:
 
     async def _recheck(self) -> None:
         checks = [
-            store.MemberCheck(m.id, m.user_id, m.role, m.link_id, m.session_key)
+            store.MemberCheck(m.id, m.user_id, m.role, m.link_id, m.session_key, m.link_password)
             for m in self.members.values()
             if not m.closing
         ]

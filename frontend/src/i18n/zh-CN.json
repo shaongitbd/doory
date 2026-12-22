@@ -1240,6 +1240,7 @@
   "collab.notice.full": "此设计的协作人数已达上限。窗口会继续尝试连接，待有人离开后自动加入。",
   "collab.notice.fullTitle": "协作人数已满",
   "collab.notice.linkExpired": "此设计的分享链接已过期。",
+  "collab.notice.linkPasswordChanged": "此分享链接的密码已更改。请重新加载页面并输入新密码。",
   "collab.notice.linkRevoked": "此设计的分享链接已停用。",
   "collab.notice.passwordNeeded": "此链接需要密码。",
   "collab.notice.reload": "重新加载",

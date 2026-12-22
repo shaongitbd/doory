@@ -53,6 +53,7 @@ export interface SessionOptions extends RoomOptions {
 const NOTICES: Record<string, { title: string; body: string }> = {
   link_revoked: { title: t.collab.notice.accessLostTitle, body: t.collab.notice.linkRevoked },
   link_expired: { title: t.collab.notice.accessLostTitle, body: t.collab.notice.linkExpired },
+  link_password_changed: { title: t.collab.notice.accessLostTitle, body: t.collab.notice.linkPasswordChanged },
   account_disabled: { title: t.collab.notice.accessLostTitle, body: t.collab.notice.accountDisabled },
   password_required: { title: t.collab.notice.accessLostTitle, body: t.collab.notice.passwordNeeded },
 }

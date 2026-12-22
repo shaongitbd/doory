@@ -296,6 +296,7 @@ describe('CollabProvider', () => {
     [4404, 'design_trashed', 'not-found'],
     [4413, 'document_too_large', 'too-large'],
     [4403, 'link_revoked', 'forbidden'],
+    [4403, 'link_password_changed', 'forbidden'],
     [4400, 'bad_frame', 'unavailable'],
   ] as const)('stops on close code %i (%s) and does not reconnect', async (code, reason, status) => {
     const server = new FakeCollabServer(seed)

@@ -1240,6 +1240,7 @@
   "collab.notice.full": "Ha già il numero massimo di persone consentito. Questa finestra continua a provare e si unisce quando qualcuno esce.",
   "collab.notice.fullTitle": "Questo progetto è al completo",
   "collab.notice.linkExpired": "Il link di condivisione di questo progetto è scaduto.",
+  "collab.notice.linkPasswordChanged": "La password di questo link di condivisione è stata cambiata. Ricarica per inserire quella nuova.",
   "collab.notice.linkRevoked": "Il link di condivisione di questo progetto è stato disattivato.",
   "collab.notice.passwordNeeded": "Questo link richiede la sua password.",
   "collab.notice.reload": "Ricarica",

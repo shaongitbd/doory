@@ -21,10 +21,10 @@ def fast_rechecks(settings):
     settings.REALTIME_RECHECK_SECONDS = 0.1
 
 
-async def guest(env, link, user=None):
+async def guest(env, link, user=None, password=None):
     peer = await env.peer(user or env.other)
     assert await peer.connect()
-    await peer.auth(link.token)
+    await peer.auth(link.token, password)
     await peer.sync()
     return peer
 
@@ -81,6 +81,46 @@ async def test_changing_the_role_of_the_link_closes_its_connections(env):
     other = await guest(env, link)
     await env.db(lambda: ShareLink.objects.filter(pk=link.pk).update(role="view"))
     await expect_closed(other, 4403, "role_changed")
+
+
+async def set_link_password(env, link, password: str) -> None:
+    def save():
+        stored = ShareLink.objects.get(pk=link.pk)
+        stored.set_password(password)
+        stored.save()
+
+    await env.db(save)
+
+
+async def test_changing_the_password_of_the_link_closes_its_connections(env):
+    link = await env.link("edit")
+    await set_link_password(env, link, "the old password")
+    owner = await env.open(env.owner)
+    other = await guest(env, link, password="the old password")
+    await set_link_password(env, link, "the new password")
+    await expect_closed(other, 4403, "link_password_changed")
+    again = await guest(env, link, password="the new password")
+    await asyncio.sleep(0.6)  # several re-checks
+    await again.pump()
+    await owner.pump()
+    assert again.close_code is None and owner.close_code is None
+
+
+async def test_putting_a_password_on_the_link_closes_the_connections_made_without_it(env):
+    link = await env.link("view")
+    other = await guest(env, link)
+    await set_link_password(env, link, "a first password")
+    await expect_closed(other, 4403, "link_password_changed")
+
+
+async def test_taking_the_password_off_the_link_closes_nobody(env):
+    link = await env.link("edit")
+    await set_link_password(env, link, "the old password")
+    other = await guest(env, link, password="the old password")
+    await set_link_password(env, link, "")
+    await asyncio.sleep(0.6)  # several re-checks
+    await other.pump()
+    assert other.close_code is None
 
 
 async def test_connections_through_another_link_stay_open_when_one_link_is_revoked(env):
