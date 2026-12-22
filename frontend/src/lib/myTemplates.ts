@@ -102,22 +102,46 @@ if (typeof window !== 'undefined') {
  */
 export function cloneDocument(document: DoryDocument): DoryDocument {
   const copy = JSON.parse(JSON.stringify(document)) as DoryDocument
-  copy.pages = copy.pages.map((page) => ({
-    ...page,
-    id: newId(),
-    objects: (page.objects ?? []).map((object) => reidentifyObject(object)),
-  }))
-  if (copy.audioTracks) copy.audioTracks = copy.audioTracks.map((track) => ({ ...track, id: newId() }))
+  const pageIds = new Map<string, string>()
+  copy.pages = copy.pages.map((page) => {
+    const id = newId()
+    pageIds.set(page.id, id)
+    const objectIds = new Map<string, string>()
+    const objects = (page.objects ?? []).map((object) => reidentifyObject(object, objectIds))
+    for (const object of objects) relinkBackdrop(object, objectIds)
+    return { ...page, id, objects }
+  })
+  if (copy.audioTracks) {
+    // A sound that plays on one page keeps to the copy of that page.
+    copy.audioTracks = copy.audioTracks.map((track) => ({
+      ...track,
+      id: newId(),
+      scope: track.scope?.type === 'page' ? { ...track.scope, pageId: pageIds.get(track.scope.pageId) ?? track.scope.pageId } : track.scope,
+    }))
+  }
   return copy
 }
 
-function reidentifyObject(object: DocObject): DocObject {
-  const next: DocObject = { ...object, id: newId() }
-  const children = (object as { objects?: unknown }).objects
-  if (Array.isArray(children)) {
-    ;(next as { objects?: DocObject[] }).objects = children.map((child) => reidentifyObject(child as DocObject))
-  }
+function childrenOf(object: DocObject): DocObject[] {
+  return Array.isArray(object.objects) ? (object.objects as DocObject[]) : []
+}
+
+function reidentifyObject(object: DocObject, renamed: Map<string, string>): DocObject {
+  const id = newId()
+  renamed.set(object.id, id)
+  const next: DocObject = { ...object, id }
+  if (Array.isArray(object.objects)) next.objects = childrenOf(object).map((child) => reidentifyObject(child, renamed))
   return next
+}
+
+/** A clip's blurred background names its clip, so it has to follow the clip's new id. */
+function relinkBackdrop(object: DocObject, renamed: ReadonlyMap<string, string>): void {
+  if (typeof object.videoBackdropOf === 'string') {
+    const clip = renamed.get(object.videoBackdropOf)
+    if (clip) object.videoBackdropOf = clip
+    else delete object.videoBackdropOf
+  }
+  for (const child of childrenOf(object)) relinkBackdrop(child, renamed)
 }
 
 function isMyTemplate(value: unknown): value is MyTemplate {
