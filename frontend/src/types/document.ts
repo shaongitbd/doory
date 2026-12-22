@@ -85,11 +85,13 @@ export interface ShadowSpec {
   offsetY: number
 }
 
-/** Object effects. Text supports every key; shapes and images support `shadow`. */
+/** Object effects. Shapes use shadow, glow and shape blur; images use shadow. */
 export interface ObjectEffects {
   shadow?: ShadowSpec
   outline?: { color: string; width: number }
   glow?: { color: string; blur: number }
+  /** Standard deviation of a shape’s blur, in object pixels. */
+  shapeBlur?: number
   /** Highlight behind the glyphs. */
   background?: { color: string }
 }

@@ -130,6 +130,8 @@ function geometryOf(img: FabricImage): CropGeometry {
 export class CropSession {
   private readonly geometry: CropGeometry
   private readonly original: CropParams
+  private readonly originalGeometry: CropGeometry
+  private readonly originalScale: { scaleX: number; scaleY: number }
   private readonly originalFlags: { selectable: boolean; evented: boolean }
   private ratio: number | null = null
   private cleanups: (() => void)[] = []
@@ -144,6 +146,8 @@ export class CropSession {
   ) {
     this.geometry = geometryOf(img)
     this.original = { cropX: img.cropX, cropY: img.cropY, width: img.width, height: img.height }
+    this.originalGeometry = { ...this.geometry, ghostCenter: { ...this.geometry.ghostCenter } }
+    this.originalScale = { scaleX: img.scaleX, scaleY: img.scaleY }
     this.originalFlags = { selectable: img.selectable, evented: img.evented }
   }
 
@@ -173,8 +177,13 @@ export class CropSession {
       shadow: null,
       stroke: null,
       clipPath: undefined,
-      selectable: false,
-      evented: false,
+      // Dragging the dimmed part moves the picture under the frame.
+      selectable: true,
+      evented: true,
+      hasControls: false,
+      hasBorders: false,
+      hoverCursor: 'grab',
+      moveCursor: 'grabbing',
       excludeFromExport: true,
     })
     asDory(ghost).isUi = true
@@ -226,6 +235,24 @@ export class CropSession {
       this.sync(false)
       this.bakeFrame()
     })
+    const ghostMoving = (e: { target: FabricObject }): void => {
+      if (e.target !== this.ghost) return
+      const c = this.ghost.getCenterPoint()
+      this.geometry.ghostCenter = { x: c.x, y: c.y }
+      this.fitPicture()
+    }
+    const ghostModified = (e: { target: FabricObject }): void => {
+      if (e.target !== this.ghost) return
+      // After Fabric ends the drag: switching the selection inside its own event re-enters it.
+      queueMicrotask(() => {
+        if (this.done) return
+        this.view.quietly(() => canvas.setActiveObject(this.frame))
+        canvas.requestRenderAll()
+      })
+    }
+    canvas.on('object:moving', ghostMoving)
+    canvas.on('object:modified', ghostModified)
+    this.cleanups.push(() => canvas.off('object:moving', ghostMoving), () => canvas.off('object:modified', ghostModified))
     const cleared = (): void => {
       if (!this.done) this.apply()
     }
@@ -265,6 +292,57 @@ export class CropSession {
     this.view.canvas.requestRenderAll()
   }
 
+  /** Slides the picture back so the (fixed) frame stays on it, then shows the framed region. */
+  private fitPicture(): void {
+    const f = this.currentFrame()
+    const params = clampCrop(this.geometry, frameToCrop(this.geometry, f))
+    const at = cropToFrame(this.geometry, params)
+    this.geometry.ghostCenter = { x: this.geometry.ghostCenter.x + f.cx - at.cx, y: this.geometry.ghostCenter.y + f.cy - at.cy }
+    this.ghost.setPositionByOrigin(new Point(this.geometry.ghostCenter.x, this.geometry.ghostCenter.y), 'center', 'center')
+    this.ghost.setCoords()
+    this.writeImage(params)
+  }
+
+  /** Picture scale relative to the start of the session. */
+  get zoom(): number {
+    return this.geometry.sx / Math.abs(this.originalScale.scaleX || 1)
+  }
+
+  /**
+   * Scales the picture around the frame centre; never below the size that still covers the frame.
+   * Returns the zoom that was applied.
+   */
+  setZoom(zoom: number): number {
+    const g = this.geometry
+    const sx0 = Math.abs(this.originalScale.scaleX) || 1
+    const sy0 = Math.abs(this.originalScale.scaleY) || 1
+    const f = this.currentFrame()
+    const z = Math.max(zoom, f.w / (g.natW * sx0), f.h / (g.natH * sy0))
+    const local = toLocal(g, f.cx, f.cy)
+    const k = (sx0 * z) / g.sx
+    g.sx = sx0 * z
+    g.sy = sy0 * z
+    // Keep the picture point under the frame centre where it is.
+    const moved = toScene({ ...g, ghostCenter: { x: 0, y: 0 } }, local.x * k, local.y * k)
+    g.ghostCenter = { x: f.cx - moved.x, y: f.cy - moved.y }
+    this.setScale(Math.sign(this.originalScale.scaleX || 1) * g.sx, Math.sign(this.originalScale.scaleY || 1) * g.sy)
+    this.fitPicture()
+    return z
+  }
+
+  private setScale(scaleX: number, scaleY: number): void {
+    this.img.set({ scaleX, scaleY })
+    this.ghost.set({ scaleX, scaleY })
+  }
+
+  /** Puts the picture back where and how big it was when crop mode started. */
+  private restorePicture(): void {
+    Object.assign(this.geometry, this.originalGeometry, { ghostCenter: { ...this.originalGeometry.ghostCenter } })
+    this.setScale(this.originalScale.scaleX, this.originalScale.scaleY)
+    this.ghost.setPositionByOrigin(new Point(this.geometry.ghostCenter.x, this.geometry.ghostCenter.y), 'center', 'center')
+    this.ghost.setCoords()
+  }
+
   private bakeFrame(): void {
     const f = this.currentFrame()
     this.frame.set({ width: f.w, height: f.h, scaleX: 1, scaleY: 1 })
@@ -288,6 +366,7 @@ export class CropSession {
 
   /** Back to the full image. */
   reset(): void {
+    this.restorePicture()
     const full = { cropX: 0, cropY: 0, width: this.geometry.natW, height: this.geometry.natH }
     this.placeFrame(cropToFrame(this.geometry, full))
     this.bakeFrame()
@@ -312,7 +391,10 @@ export class CropSession {
   apply(): boolean {
     if (this.done) return false
     const p = { cropX: this.img.cropX, cropY: this.img.cropY, width: this.img.width, height: this.img.height }
-    const changed = (Object.keys(p) as (keyof CropParams)[]).some((k) => Math.abs(p[k] - this.original[k]) > 0.01)
+    const changed =
+      (Object.keys(p) as (keyof CropParams)[]).some((k) => Math.abs(p[k] - this.original[k]) > 0.01) ||
+      this.img.scaleX !== this.originalScale.scaleX ||
+      this.img.scaleY !== this.originalScale.scaleY
     this.teardown()
     applyMask(this.img)
     this.img.setCoords()
@@ -322,6 +404,7 @@ export class CropSession {
 
   cancel(): void {
     if (this.done) return
+    this.restorePicture()
     this.writeImage(this.original)
     this.teardown()
     applyMask(this.img)

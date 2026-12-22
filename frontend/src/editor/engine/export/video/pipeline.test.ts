@@ -4,7 +4,7 @@ import type { EncodedAudio } from '../../../audio/encoder'
 import type { LoadContext } from '../../serialization'
 import type { CodecApi } from './codecs'
 import { VideoExportError } from './errors'
-import { inspectGif, inspectMp4, inspectWebm } from './inspect'
+import { inspectGif, inspectMp4, inspectWebm, mp4Boxes } from './inspect'
 import { defaultVideoOptions, type VideoOptions } from './options'
 import { prepare, runVideoExport } from './pipeline'
 import { frameTimestampUs } from './schedule'
@@ -26,7 +26,7 @@ interface Seen {
 
 const avcC = new Uint8Array([1, 0x64, 0x00, 0x28, 0xff, 0xe1, 0x00, 0x08, 0x67, 0x64, 0x00, 0x28, 0xac, 0xd9, 0x40, 0x78, 0x01, 0x00, 0x04, 0x68, 0xeb, 0xe3, 0xcb])
 
-const state = { seen: [] as Seen[], opened: 0, closedEncoders: 0, closedFrames: 0, configured: null as VideoEncoderConfig | null, failAt: -1, maxQueue: 0 }
+const state = { seen: [] as Seen[], out: [] as number[], emitOrder: null as number[] | null, opened: 0, closedEncoders: 0, closedFrames: 0, configured: null as VideoEncoderConfig | null, failAt: -1, maxQueue: 0 }
 
 class FakeVideoFrame {
   readonly timestamp: number
@@ -62,6 +62,7 @@ class FakeVideoEncoder {
     this.encodeQueueSize += 1
     state.maxQueue = Math.max(state.maxQueue, this.encodeQueueSize)
     const index = this.encoded++
+    const timestamp = frameTimestampUs(state.emitOrder?.[index] ?? index, state.configured?.framerate ?? 24)
     const first = this.first
     this.first = false
     queueMicrotask(() => {
@@ -71,7 +72,8 @@ class FakeVideoEncoder {
         return
       }
       const data = new Uint8Array(options?.keyFrame ? 300 : 40).fill(options?.keyFrame ? 0x65 : 0x41)
-      const chunk = { type: options?.keyFrame ? 'key' : 'delta', timestamp: frame.timestamp, duration: frame.duration, byteLength: data.length, copyTo: (target: Uint8Array) => target.set(data) }
+      state.out.push(timestamp)
+      const chunk = { type: options?.keyFrame ? 'key' : 'delta', timestamp, duration: frame.duration, byteLength: data.length, copyTo: (target: Uint8Array) => target.set(data) }
       const meta = first ? { decoderConfig: { codec: state.configured!.codec, codedWidth: 100, codedHeight: 100, description: avcC, colorSpace: { fullRange: false, primaries: 'bt709', transfer: 'bt709', matrix: 'bt709' } } } : undefined
       this.init.output(chunk as unknown as EncodedVideoChunk, meta as EncodedVideoChunkMetadata)
     })
@@ -110,7 +112,7 @@ const encodedSound = (seconds: number): EncodedAudio => ({
 })
 
 beforeEach(() => {
-  Object.assign(state, { seen: [], opened: 0, closedEncoders: 0, closedFrames: 0, configured: null, failAt: -1, maxQueue: 0 })
+  Object.assign(state, { seen: [], out: [], emitOrder: null, opened: 0, closedEncoders: 0, closedFrames: 0, configured: null, failAt: -1, maxQueue: 0 })
   vi.stubGlobal('VideoEncoder', FakeVideoEncoder)
   vi.stubGlobal('VideoFrame', FakeVideoFrame)
 })
@@ -184,6 +186,19 @@ describe('an MP4 export', () => {
     const last = state.seen[71]
     expect(last.timestamp + last.duration).toBe(3_000_000)
     expect(result).toMatchObject({ format: 'mp4', width: 100, height: 100, fps: 24, frames: 72, durationMs: 3000, filename: 'My-Design.mp4', video: 'H.264', audio: null, warnings: [] })
+  })
+
+  it('keeps decode order when the encoder emits B-frames out of presentation order', async () => {
+    // Firefox's H.264 encoder emits 0, 2, 1: a later frame arrives before the one shown before it.
+    state.emitOrder = [0, 2, 1, ...Array.from({ length: 69 }, (_, i) => i + 3)]
+    const result = await runVideoExport(job())
+    expect(state.out.slice(0, 3)).toEqual([frameTimestampUs(0, 24), frameTimestampUs(2, 24), frameTimestampUs(1, 24)])
+    expect(state.out.some((timestamp, i) => i > 0 && timestamp < state.out[i - 1])).toBe(true)
+    const bytes = await bytesOf(result.blob)
+    const info = inspectMp4(bytes)
+    expect(info.tracks[0].samples).toBe(72)
+    expect(info.durationMs).toBeCloseTo(3000, -1)
+    expect(mp4Boxes(bytes).some((box) => box.type === 'ctts')).toBe(true)
   })
 
   it('asks for a keyframe every two seconds and for the codec the plan chose, sized and timed as the frames are', async () => {

@@ -6,8 +6,8 @@
  * its own (`add`, `add-all`, `replace-resize`); only `replace` fits it into the size the page already has.
  */
 import { newId } from '@/lib/document'
-import { type DocPage, type DoryDocument, MAX_PAGES } from '@/types/document'
-import { clampSize, cloneObjects, findPageIndex, pageSize } from '../engine/docOps'
+import { type DocObject, type DocPage, type DoryDocument, MAX_PAGES, SCHEMA_VERSION } from '@/types/document'
+import { clampSize, cloneObjects, findPageIndex, pageSize, walkObjects } from '../engine/docOps'
 import { resizeDocument } from '../engine/magicResize'
 import { type PageSize, isUniform, normalizeSizes, sameSize } from '../engine/pageSizes'
 
@@ -33,6 +33,40 @@ const fresh = (page: DocPage): DocPage => ({ ...structuredClone({ ...page, objec
 /** Template pages with fresh page and object ids, scaled (uniformly, centred) to `size` like the canvas-size popover does. */
 export function fitTemplatePages(template: DoryDocument, size: PageSize): DocPage[] {
   return resizeDocument(template, size.width, size.height, 'scale').pages.map(fresh)
+}
+
+/**
+ * A one-page template as large as the selection, holding `objects` as the page stores them (page coordinates).
+ * `box` is the box around them on the page, turned objects included. The frame of a placeholder picture lies on
+ * the page and not in the picture, so it moves along, inside groups too; other children stay relative to their group.
+ */
+export function selectionTemplate(objects: readonly DocObject[], box: { left: number; top: number; width: number; height: number }): DoryDocument {
+  const moved = structuredClone(objects) as DocObject[]
+  for (const object of moved) {
+    object.left = (typeof object.left === 'number' ? object.left : 0) - box.left
+    object.top = (typeof object.top === 'number' ? object.top : 0) - box.top
+  }
+  walkObjects(moved, (object) => {
+    const slot = object.slot as { cx?: unknown; cy?: unknown } | undefined
+    if (slot && typeof slot.cx === 'number' && typeof slot.cy === 'number') object.slot = { ...slot, cx: slot.cx - box.left, cy: slot.cy - box.top }
+  })
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    width: Math.max(1, Math.round(box.width)),
+    height: Math.max(1, Math.round(box.height)),
+    unit: 'px',
+    pages: [{ id: newId(), background: { type: 'solid', color: '#ffffff' }, objects: moved }],
+  }
+}
+
+/**
+ * One page of a template on its own, so a multi-page template (a personal one) can be offered variant by variant.
+ * Returns null when there is no page at `index`. The page keeps its own size and content, untouched.
+ */
+export function singlePageTemplate(template: DoryDocument, index: number): DoryDocument | null {
+  const page = template.pages[index]
+  if (!page) return null
+  return { ...template, pages: [page] }
 }
 
 /** Template pages with fresh ids that each keep their own size (stored on the page, whatever the template's default). */
