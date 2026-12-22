@@ -40,6 +40,7 @@ import {
 import { anchorFrames, carriedPictures, clampSlotImage, followFrames, type FrameAnchor, slotOf, strokeSlotOutline } from './objects/slot'
 import { applyLock, asDory, ensureId } from './objects/dory'
 import { kindOfLive } from './objects/kinds'
+import { restoreShapeEffectRendering, shapeEffectPadding } from './objects/shapeBlur'
 import { reapplyCase, refitTextbox, syncDirection } from './objects/textStyle'
 import { type CanvasTheme, applyThemeToCanvas, selectionStyle } from './objects/theme'
 import { type Deferred, mergeObject, planPage } from './remoteSync'
@@ -540,6 +541,7 @@ export class PageCanvas {
     }
     applyLock(obj)
     customizeControls(obj)
+    restoreShapeEffectRendering(obj)
     if (obj instanceof IText) {
       obj.set('padding', TEXT_PADDING)
       if (asDory(obj).fit) refitTextbox(obj)
@@ -939,7 +941,8 @@ export class PageCanvas {
   /** Alt-drag duplicates: a copy stays at the origin while the dragged original moves. */
   private async altDragCopy(target: FabricObject): Promise<void> {
     try {
-      const clone = await target.clone(['id'])
+      const props = shapeEffectPadding(target) > 0 ? ['id', 'effects'] : ['id']
+      const clone = await target.clone(props)
       asDory(clone).id = undefined
       ensureId(clone)
       this.configure(clone)

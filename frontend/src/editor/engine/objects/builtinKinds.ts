@@ -180,7 +180,8 @@ export function registerBuiltinKinds(): void {
     matches: (o) => SHAPE_TYPES.has(typeOf(o)),
     hydrate(obj) {
       const effects = asDory(obj).effects
-      if (effects) applyEffects(obj, effects)
+      // Older shapes may use only Fabric's shadow property. Blur is independent of that shadow.
+      if (effects) applyEffects(obj, effects, effects.shapeBlur !== undefined)
     },
   }))
 
