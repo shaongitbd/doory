@@ -14,6 +14,10 @@ RUN npm run build
 
 # ---- serve it (unprivileged nginx on :8080) and reverse-proxy the API ----
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+# The security fixes Alpine has made since the base image was built.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 # nginx runs as uid 101, so these must be readable by it even from a checkout made with umask 077. a+rX, not 644:
 # COPY gives the folders it creates the same mode, and nginx needs to enter them.
 # Rendered into conf.d/default.conf at start-up; only ${NGINX_RESOLVER} is substituted.
