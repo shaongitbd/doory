@@ -54,11 +54,11 @@ describe('clip time', () => {
 })
 
 describe('when a clip shows', () => {
-  it('only inside its own time, split part or not', () => {
+  it('from its start on, and a split part only until its end', () => {
     const clip = readClip(clipObject({ videoStartMs: 1000, videoTrimEndMs: 3000 }))!
-    expect([0, 999, 1000, 2000, 3999, 4000, 9000].map((t) => clipShownAt(clip, t))).toEqual([false, false, true, true, true, false, false])
+    expect([0, 999, 1000, 2000, 3999, 4000, 9000].map((t) => clipShownAt(clip, t))).toEqual([false, false, true, true, true, true, true])
     const later = { ...clip, hideBefore: true }
-    expect([0, 999, 1000, 9000].map((t) => clipShownAt(later, t))).toEqual([false, false, true, false])
+    expect([0, 999, 1000, 9000].map((t) => clipShownAt(later, t))).toEqual([false, false, true, true])
     const earlier = { ...clip, hideAfter: true }
     expect([0, 3999, 4000].map((t) => clipShownAt(earlier, t))).toEqual([false, true, false])
     const looping = { ...clip, loop: true }

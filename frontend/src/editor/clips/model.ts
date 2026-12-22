@@ -8,8 +8,8 @@
  *
  * Times are ms. `videoTrimStartMs` / `videoTrimEndMs` are positions in the source (the part that plays, like an
  * audio track's trim), `videoStartMs` is when it starts on the page clock (0: as the page comes in), `videoSpeed`
- * how fast it plays. In animated surfaces a clip shows only inside its own time on the page clock; before it
- * starts and after it ends the page background shows instead of a frozen first or last frame.
+ * how fast it plays. In animated surfaces a clip is not shown before it starts (the page shows through instead of
+ * a frozen first frame); a clip that doesn't loop stands on its last frame after it ends.
  *
  * Reading is forgiving: anything out of range is clamped, so a document from elsewhere can't break playback.
  */
@@ -78,8 +78,9 @@ export interface Clip {
   /** Set on a clip's blurred background: the id of the clip it belongs to (it follows that clip's timing). */
   backdropOf: string
   /**
-   * The parts of a split clip carry these flags (the split action sets them): still surfaces hide a part
-   * with `hideBefore`, and animated surfaces hide every clip outside its own time (see `clipShownAt`).
+   * The parts of a split clip carry these flags (the split action sets them), so they take turns in the same
+   * place: still surfaces hide a part with `hideBefore`, and a part with `hideAfter` goes once it has played
+   * instead of standing on its last frame (see `clipShownAt`).
    */
   hideBefore: boolean
   hideAfter: boolean
@@ -168,12 +169,13 @@ export function clipTimeAt(clip: Pick<Clip, 'startMs' | 'trimStartMs' | 'trimEnd
 }
 
 /**
- * True when the clip is shown at `pageMs`: only inside its own time on the page clock, so a split part
- * stands aside outside its own time and the playhead in an empty area sees the page background, not a
- * frozen first frame. A looping clip shows from its start on (its end is `Infinity`).
+ * True when the clip is shown at `pageMs`: from its start on, so the playhead in an empty area before it sees the
+ * page and not a frozen first frame. After its end it stays on its last frame (a page is often up longer than its
+ * clip), unless it is a split part that makes room for the next one.
  */
 export function clipShownAt(clip: Clip, pageMs: number): boolean {
-  return clipPlaysAt(clip, pageMs)
+  if (pageMs < clip.startMs) return false
+  return !(clip.hideAfter && pageMs >= clipEndMs(clip))
 }
 
 /** True while the clip moves at `pageMs` (between its start and its end). */
