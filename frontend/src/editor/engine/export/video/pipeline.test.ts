@@ -198,7 +198,14 @@ describe('an MP4 export', () => {
     const info = inspectMp4(bytes)
     expect(info.tracks[0].samples).toBe(72)
     expect(info.durationMs).toBeCloseTo(3000, -1)
-    expect(mp4Boxes(bytes).some((box) => box.type === 'ctts')).toBe(true)
+    // The second picture in the file is shown a frame later than it is decoded, the third a frame earlier. Only version
+    // 1 of the box may hold a negative offset.
+    const offsets = mp4Boxes(bytes).find((box) => box.type === 'ctts')!
+    const view = new DataView(bytes.buffer, bytes.byteOffset + offsets.body, offsets.end - offsets.body)
+    expect(view.getUint8(0)).toBe(1)
+    const values = Array.from({ length: view.getUint32(4) }, (_, i) => view.getInt32(12 + i * 8))
+    expect(values.slice(0, 4).map(Math.sign)).toEqual([0, 1, -1, 0])
+    expect(values[1]).toBe(-values[2])
   })
 
   it('asks for a keyframe every two seconds and for the codec the plan chose, sized and timed as the frames are', async () => {

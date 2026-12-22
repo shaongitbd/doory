@@ -7,6 +7,7 @@
  * frame is encoded and closed at once). MP4 is written "fast start" (the index first), so it plays while it downloads.
  */
 import type { VideoFamily } from './estimate'
+import { mp4Boxes } from './inspect'
 
 export interface VideoChunkData {
   data: Uint8Array
@@ -74,6 +75,16 @@ const audioMeta = (setup: AudioTrackSetup): EncodedAudioChunkMetadata => ({
   },
 })
 
+/**
+ * Marks the composition offsets of an MP4 as signed. `mp4-muxer` writes a negative one (a picture shown before it is
+ * decoded, `compositionOffsetUs`) under version 0 of the box, where offsets are unsigned: a strict player would read
+ * minus one frame as many hours. The bytes are right for version 1, so only the version changes.
+ */
+function signCompositionOffsets(file: ArrayBuffer): void {
+  const bytes = new Uint8Array(file)
+  for (const box of mp4Boxes(bytes)) if (box.type === 'ctts') bytes[box.body] = 1
+}
+
 async function mp4(setup: ContainerSetup): Promise<Container> {
   const { ArrayBufferTarget, Muxer } = await import('mp4-muxer')
   const target = new ArrayBufferTarget()
@@ -96,6 +107,7 @@ async function mp4(setup: ContainerSetup): Promise<Container> {
     },
     finish: () => {
       muxer.finalize()
+      signCompositionOffsets(target.buffer)
       return new Blob([target.buffer], { type: 'video/mp4' })
     },
   }
