@@ -1,5 +1,6 @@
 import { ActiveSelection, Canvas, Rect } from 'fabric'
 import { DRAG_CACHE_MIN_OBJECTS, DragLayerCache } from './dragCache'
+import { asDory } from './objects/dory'
 
 function build(count: number, zoom = 1, offset = { x: 0, y: 0 }): Canvas {
   const el = document.createElement('canvas')
@@ -32,6 +33,17 @@ describe('DragLayerCache', () => {
     cache.ensure()
     expect(cache.active).toBe(false)
     expect(canvas._objectsToRender).toBeUndefined()
+    void canvas.dispose()
+  })
+
+  it('stays out of the way while a picture is cropped: it moves with the crop frame', () => {
+    const canvas = build(80)
+    const frame = canvas.item(79)
+    asDory(frame).isUi = true
+    canvas.setActiveObject(frame)
+    const cache = new DragLayerCache(canvas)
+    cache.ensure()
+    expect(cache.active).toBe(false)
     void canvas.dispose()
   })
 
