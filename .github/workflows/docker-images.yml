@@ -15,13 +15,6 @@ on:
         description: Also tag this build as `latest`
         type: boolean
         default: false
-      platforms:
-        description: Platforms to build
-        type: choice
-        default: linux/amd64,linux/arm64
-        options:
-          - linux/amd64,linux/arm64
-          - linux/amd64
 
 concurrency:
   group: docker-images
@@ -31,23 +24,28 @@ permissions:
   contents: read
 
 jobs:
+  # Each platform is built on a machine of its own kind (GitHub's arm64 runners are free for public repositories, like
+  # the others): under emulation the arm64 build is slow and Chromium's installer crashes. The builds are pushed by
+  # digest, without a tag; the jobs below join them and `publish` names them once everything has worked.
   images:
     if: github.repository == 'shaongitbd/doory'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    name: ${{ matrix.image }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
     strategy:
       fail-fast: true
       matrix:
-        include:
-          - name: backend
-            context: backend
-            build-args: INSTALL_CHROMIUM=true
-          - name: frontend
-            context: frontend
-            build-args: ""
+        image: [backend, frontend]
+        arch: [amd64, arm64]
+    # One output per build: jobs of a matrix share their outputs, so every name is written by one of them only.
+    outputs:
+      backend-amd64: ${{ steps.digest.outputs.backend-amd64 }}
+      backend-arm64: ${{ steps.digest.outputs.backend-arm64 }}
+      frontend-amd64: ${{ steps.digest.outputs.frontend-amd64 }}
+      frontend-arm64: ${{ steps.digest.outputs.frontend-arm64 }}
     steps:
       # Inputs reach shell commands only through env vars, never pasted into the script.
       - name: Check the version
@@ -71,8 +69,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
@@ -84,43 +80,81 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/shaongitbd/doory-${{ matrix.name }}
-          tags: |
-            type=raw,value=${{ inputs.version }},enable=${{ inputs.version != '' }}
-            type=raw,value=latest,enable=${{ inputs.latest }}
-            type=sha,format=long
+          images: ghcr.io/shaongitbd/doory-${{ matrix.image }}
           labels: |
-            org.opencontainers.image.title=Doory ${{ matrix.name }}
+            org.opencontainers.image.title=Doory ${{ matrix.image }}
             org.opencontainers.image.licenses=AAL
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ${{ matrix.context }}
-          platforms: ${{ inputs.platforms }}
-          build-args: ${{ matrix.build-args }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          context: ${{ matrix.image }}
+          platforms: linux/${{ matrix.arch }}
+          build-args: ${{ matrix.image == 'backend' && 'INSTALL_CHROMIUM=true' || '' }}
+          # The last stage installs the base system's updates: never take those from an earlier build.
+          pull: true
+          no-cache-filters: runtime
+          outputs: type=image,name=ghcr.io/shaongitbd/doory-${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,scope=${{ matrix.name }},mode=max
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }},mode=max
+
+      - id: digest
+        env:
+          NAME: ${{ matrix.image }}-${{ matrix.arch }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "$NAME=$DIGEST" >> "$GITHUB_OUTPUT"
+
+  # Joins the two platforms of each image under the commit's sha tag, which the one-container image is built on.
+  join:
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag both images with the commit
+        env:
+          SHA: ${{ github.sha }}
+          BACKEND_AMD64: ${{ needs.images.outputs.backend-amd64 }}
+          BACKEND_ARM64: ${{ needs.images.outputs.backend-arm64 }}
+          FRONTEND_AMD64: ${{ needs.images.outputs.frontend-amd64 }}
+          FRONTEND_ARM64: ${{ needs.images.outputs.frontend-arm64 }}
+        run: |
+          backend=ghcr.io/shaongitbd/doory-backend
+          frontend=ghcr.io/shaongitbd/doory-frontend
+          docker buildx imagetools create --tag "$backend:sha-$SHA" "$backend@$BACKEND_AMD64" "$backend@$BACKEND_ARM64"
+          docker buildx imagetools create --tag "$frontend:sha-$SHA" "$frontend@$FRONTEND_AMD64" "$frontend@$FRONTEND_ARM64"
 
   # The one-container image (deploy/railway/Dockerfile: the API, real-time and MCP servers and nginx in one container,
-  # for hosts that run a single container such as Railway and PikaPods), built on the two images just pushed.
+  # for hosts that run a single container such as Railway and PikaPods), built on the two images just joined. It holds
+  # all of Doory, so starting it here also tries both of them before anything gets a version.
   allinone:
-    needs: images
-    if: github.repository == 'shaongitbd/doory'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    needs: join
+    name: one container (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        arch: [amd64, arm64]
+    outputs:
+      amd64: ${{ steps.digest.outputs.amd64 }}
+      arm64: ${{ steps.digest.outputs.arm64 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
@@ -129,41 +163,103 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # The backend and frontend tag to build on: the version, or the commit's sha tag when there is none.
-      - id: base
-        env:
-          VERSION: ${{ inputs.version }}
-          SHA: ${{ github.sha }}
-        run: echo "tag=${VERSION:-sha-$SHA}" >> "$GITHUB_OUTPUT"
-
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/shaongitbd/doory
-          tags: |
-            type=raw,value=${{ inputs.version }},enable=${{ inputs.version != '' }}
-            type=raw,value=latest,enable=${{ inputs.latest }}
-            type=sha,format=long
           labels: |
             org.opencontainers.image.title=Doory
             org.opencontainers.image.licenses=AAL
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # No cache: it starts from the images of this run, so there is never anything to reuse.
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/railway/Dockerfile
-          platforms: ${{ inputs.platforms }}
-          build-args: DOORY_VERSION=${{ steps.base.outputs.tag }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          platforms: linux/${{ matrix.arch }}
+          build-args: DOORY_VERSION=sha-${{ github.sha }}
+          outputs: type=image,name=ghcr.io/shaongitbd/doory,push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=allinone
-          cache-to: type=gha,scope=allinone,mode=max
+
+      - name: Start it and try it
+        env:
+          IMAGE: ghcr.io/shaongitbd/doory@${{ steps.build.outputs.digest }}
+        run: |
+          docker network create doory
+          docker run -d --name db --network doory -e POSTGRES_USER=doory -e POSTGRES_PASSWORD=doory postgres:16-alpine
+          docker run -d --name app --network doory -p 8080:8080 \
+            -e DATABASE_URL=postgres://doory:doory@db:5432/doory \
+            -e DJANGO_SECRET_KEY="$(openssl rand -base64 48 | tr -d '\n')" \
+            -e SITE_URL=http://localhost:8080 -e DJANGO_ALLOWED_HOSTS=localhost \
+            -e SECURE_SSL_REDIRECT=false -e SECURE_COOKIES=false -e MCP_ENABLED=true \
+            "$IMAGE"
+          trap 'status=$?; if [ "$status" != 0 ]; then docker logs app; fi; exit "$status"' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/api/v1/health/; then break; fi
+            if [ "$attempt" = 60 ]; then echo "The API did not answer." >&2; exit 1; fi
+            sleep 3
+          done
+          # The site itself, a PDF from the bundled Chromium, and all servers still up after a while (the container
+          # stops when one of them does).
+          curl -fsS http://localhost:8080/ | grep -q 'id="root"'
+          docker exec -i -u doory app python - <<'PY'
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch(args=["--no-sandbox"])
+              page = browser.new_page()
+              page.set_content("<h1>Doory</h1>")
+              assert page.pdf().startswith(b"%PDF-")
+              browser.close()
+          PY
+          sleep 10
+          test "$(docker inspect -f '{{.State.Running}}' app)" = true
+          curl -fsS http://localhost:8080/api/v1/health/
+
+      - id: digest
+        env:
+          NAME: ${{ matrix.arch }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "$NAME=$DIGEST" >> "$GITHUB_OUTPUT"
+
+  # Only now do the three images get their version and `latest`, so a failed build can't leave one of them behind.
+  publish:
+    needs: allinone
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag the three images
+        env:
+          SHA: ${{ github.sha }}
+          VERSION: ${{ inputs.version }}
+          LATEST: ${{ inputs.latest }}
+          AMD64: ${{ needs.allinone.outputs.amd64 }}
+          ARM64: ${{ needs.allinone.outputs.arm64 }}
+        run: |
+          registry=ghcr.io/shaongitbd
+          docker buildx imagetools create --tag "$registry/doory:sha-$SHA" "$registry/doory@$AMD64" "$registry/doory@$ARM64"
+          tags=()
+          if [ -n "$VERSION" ]; then tags+=("$VERSION"); fi
+          if [ "$LATEST" = true ]; then tags+=(latest); fi
+          for tag in "${tags[@]}"; do
+            for image in doory-backend doory-frontend doory; do
+              docker buildx imagetools create --tag "$registry/$image:$tag" "$registry/$image:sha-$SHA"
+            done
+          done
 
   # With a version: tag the commit the images were built from and publish a GitHub release for it, after all three
-  # images are pushed. Only this job can write tags and releases.
+  # images are published. Only this job can write tags and releases.
   release:
-    needs: [images, allinone]
+    needs: publish
     if: inputs.version != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
