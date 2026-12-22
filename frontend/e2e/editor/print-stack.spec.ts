@@ -10,8 +10,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { type Account, createAccounts, createDesign, open } from '../collab/helpers'
-import { pngBuffer } from './helpers'
+import { type Account, call, createAccounts, createDesign, documentOf, open, saveNow, toClient, whenLive } from '../collab/helpers'
+import { openTool, pngBuffer } from './helpers'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const backend = resolve(here, '../../../backend')
@@ -309,6 +309,87 @@ test('an object hanging over the page edge continues into the bleed; the margin 
     mkdirSync(shots, { recursive: true })
     writeFileSync(join(shots, 'bleed-probe.pdf'), bytes)
   }
+  await context.close()
+})
+
+test('editable table saves, reopens and prints selectable text through Django', async ({ browser }) => {
+  const owner = await open(browser, account, '/dashboard')
+  const id = await createDesign(owner, documentOf([[]]), 'Prices')
+  const { page, context } = owner
+  await page.goto(`/design/${id}`)
+  await whenLive(page)
+  await openTool(page, 'shapes')
+  await page.locator('summary').filter({ hasText: /^Table$/ }).click()
+  await page.getByTestId('table-size-2-2').click()
+  const input = page.getByTestId('table-cell-input')
+  const editFirst = async () => {
+    const point = await toClient(page, 240, 273)
+    await page.mouse.dblclick(point.x, point.y)
+    await expect(input).toBeFocused()
+  }
+  await editFirst()
+  await input.fill('Coffee')
+  await input.press('Tab')
+  await input.fill('AED 15')
+  await input.press('Escape')
+  await saveNow(page)
+  await expect.poll(async () => JSON.stringify(await call(context, 'get', `/designs/${id}/`))).toContain('AED 15')
+  await page.reload()
+  await whenLive(page)
+  await editFirst()
+  await expect(input).toHaveValue('Coffee')
+  await input.fill('Latte')
+  await input.press('Escape')
+  const dialog = await openDialog(page)
+  await dialog.getByRole('radio', { name: /Print-quality PDF/ }).check()
+  const pending = page.waitForEvent('download', { timeout: 120_000 })
+  await dialog.getByRole('button', { name: 'Download', exact: true }).click()
+  const pdf = readPdf(readFileSync(await (await pending).path()))
+  expect(pdf.pages).toHaveLength(1)
+  expect(pdf.pages[0].text).toContain('Latte')
+  expect(pdf.pages[0].text).toContain('AED 15')
+  await context.close()
+})
+
+test('shape blur and outer glow are visible in the server print PDF', async ({ browser }) => {
+  test.skip(spawnSync('pdftoppm', ['-v']).error !== undefined, 'pdftoppm (poppler) is needed to look at the printed page')
+  const owner = await open(browser, account, '/dashboard')
+  const rect = { type: 'rect', top: 140, width: 120, height: 80, fill: '#7a64e0', originX: 'center', originY: 'center' }
+  const document = {
+    schemaVersion: 1,
+    width: 520,
+    height: 280,
+    unit: 'px',
+    pages: [{
+      id: 'effects',
+      background: { type: 'solid', color: '#ffffff' },
+      objects: [
+        { ...rect, id: 'blurred', left: 140, effects: { shapeBlur: 16 } },
+        { ...rect, id: 'glowing', left: 360, effects: { shapeBlur: 16, glow: { color: '#ff0000', blur: 30 } } },
+      ],
+    }],
+  }
+  const id = await createDesign(owner, document as never, 'Shape effects')
+  await owner.context.close()
+  const { page, context } = await open(browser, account, `/design/${id}`)
+  await page.waitForSelector('[data-artboard] .doory-canvas')
+  const dialog = await openDialog(page)
+  await dialog.getByRole('radio', { name: /Print-quality PDF/ }).check()
+  const pending = page.waitForEvent('download', { timeout: 120_000 })
+  await dialog.getByRole('button', { name: 'Download', exact: true }).click()
+
+  const folder = mkdtempSync(join(tmpdir(), 'doory-shape-print-'))
+  const source = join(folder, 'effects.pdf')
+  const output = join(folder, 'effects')
+  await (await pending).saveAs(source)
+  execFileSync('pdftoppm', ['-r', '96', '-png', '-singlefile', source, output])
+  const probes = ['72', '140', '292', '140', '250', '30']
+  const [blurred, glowing, background] = execFileSync(python, ['-I', '-c', PIXEL, output + '.png', ...probes])
+    .toString().trim().split(';').map((pixel) => pixel.split(',').map(Number))
+  expect(background).toEqual([255, 255, 255])
+  expect(blurred[0]).toBeLessThan(245)
+  expect(glowing[1]).toBeLessThan(blurred[1] - 3)
+  expect(glowing[0]).toBeGreaterThan(glowing[1] + 8)
   await context.close()
 })
 

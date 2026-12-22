@@ -5,7 +5,7 @@
  * collaborators as the property it is. All of it is also reachable by keyboard.
  */
 import { useLocale } from '@/i18n/useLocale'
-import { Folder, Image as ImageIcon, LayoutGrid, LogIn, LogOut, Minus, QrCode, Shapes, Sparkles, Square, Type } from 'lucide-react'
+import { Folder, Image as ImageIcon, LayoutGrid, Table2, LogIn, LogOut, Minus, QrCode, Shapes, Sparkles, Square, Type } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useEditor } from '../context'
 import { type AnimSpan, TIME_STEP_MS } from '../animation/model'
@@ -36,7 +36,7 @@ import styles from './Timeline.module.css'
 const SLOT_ICON = { enter: LogIn, exit: LogOut, emphasis: Sparkles } as const
 
 function KindIcon({ kind }: { kind: string }) {
-  const Icon = kind === 'text' ? Type : kind === 'image' ? ImageIcon : kind === 'line' ? Minus : kind === 'group' ? Folder : kind === 'image-grid' ? LayoutGrid : kind === 'qr' ? QrCode : kind === 'element' ? Shapes : Square
+  const Icon = kind === 'text' ? Type : kind === 'image' ? ImageIcon : kind === 'line' ? Minus : kind === 'group' ? Folder : kind === 'table' ? Table2 : kind === 'image-grid' ? LayoutGrid : kind === 'qr' ? QrCode : kind === 'element' ? Shapes : Square
   return <Icon size={14} aria-hidden="true" />
 }
 

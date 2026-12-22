@@ -155,6 +155,8 @@ export function Popover({ open, onClose, anchorRef, placement = 'bottom-start', 
     }
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
+        // A nested picker handles its own Escape and returns focus to its trigger in this panel.
+        if (e.target instanceof Node && inChildOf(e.target, id)) return
         e.stopPropagation()
         onClose()
         anchorRef.current?.focus()

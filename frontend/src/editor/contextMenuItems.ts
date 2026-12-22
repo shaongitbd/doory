@@ -28,6 +28,9 @@ export function contextMenuItems(editor: EditorEngine, selection: SelectionState
   const lockLabel = selection.locked ? t.menuMisc.unlock : t.menuMisc.lock
   const list: MenuItem[] = [...pick('edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.delete'), sep('s1'), ...pick('arrange.front', 'arrange.forward', 'arrange.backward', 'arrange.back'), sep('s2')]
   if (selection.ids.length > 1) list.push(...pick('edit.group'))
+  if (!selection.locked && selection.kinds[0] === 'table' && selection.ids.length === 1) {
+    list.unshift(...editor.tables.actions(), sep('table-actions'))
+  }
   if (selection.kinds.includes('group') && selection.ids.length === 1) list.push(...pick('edit.ungroup'))
   const lock = itemFor(editor, 'edit.lock', lockLabel)
   if (lock) list.push(lock)

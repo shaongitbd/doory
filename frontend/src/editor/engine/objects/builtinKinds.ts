@@ -19,7 +19,7 @@ import { t } from '../../strings'
 import { CLIP_PROPS, isClip } from '../../clips/model'
 import { readImageGridSpec } from '../../grids/model'
 import { reconcileImageGridChildren } from './imageGrid'
-
+import './DoryTable'
 
 const TEXT_TYPES = new Set(['textbox', 'itext', 'text'])
 const SHAPE_TYPES = new Set(['rect', 'ellipse', 'circle', 'triangle', 'polygon', 'polyline', 'path'])
@@ -47,6 +47,13 @@ function hydrateImage(obj: FabricObject): void {
 }
 
 export function registerBuiltinKinds(): void {
+  registerObjectKind(writableMetadata({
+    id: 'table',
+    get label() { return t.kinds.table },
+    priority: 95,
+    matches: (o) => typeOf(o) === 'dorytable',
+  }))
+
   registerObjectKind(writableMetadata({
     id: 'qr',
     get label() { return t.kinds.qr },
@@ -86,6 +93,13 @@ export function registerBuiltinKinds(): void {
     priority: 90,
     matches: (o) => o.isPlaceholder === true,
     hydrate: (obj) => applyMask(obj),
+  }))
+
+  registerObjectKind(writableMetadata({
+    id: 'chart',
+    get label() { return t.kinds.chart },
+    priority: 85,
+    matches: (o) => typeOf(o) === 'dorychart',
   }))
 
   registerObjectKind(writableMetadata({
@@ -180,7 +194,8 @@ export function registerBuiltinKinds(): void {
     matches: (o) => SHAPE_TYPES.has(typeOf(o)),
     hydrate(obj) {
       const effects = asDory(obj).effects
-      if (effects) applyEffects(obj, effects)
+      // Older shapes may use only Fabric's shadow property. Blur is independent of that shadow.
+      if (effects) applyEffects(obj, effects, effects.shapeBlur !== undefined)
     },
   }))
 

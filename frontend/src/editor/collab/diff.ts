@@ -8,7 +8,8 @@ import * as Y from 'yjs'
 import { newId } from '@/lib/document'
 import type { DocObject, DocPage, DoryDocument } from '@/types/document'
 import { jsonEqual, toJson } from '../engine/json'
-import { KEY_OBJECT_ORDER, KEY_OBJECTS, type YRoots, createObjectMap, createPageMap, isValidId, plain } from './schema'
+import { KEY_OBJECT_ORDER, KEY_OBJECTS, type YRoots, createObjectMap, createPageMap, isValidId, plain, sharedChart } from './schema'
+import { MAX_CHART_ROWS, readChart } from '../charts/model'
 
 const MAX_INLINE_DATA = 64 * 1024
 
@@ -108,6 +109,11 @@ function writeProps(map: Y.Map<unknown>, prev: object | undefined, next: object,
     const json = key in after ? toJson(now) : undefined
     if (json === undefined) {
       if (map.has(key)) map.delete(key)
+    } else if (key === 'chart' && after.type === 'dorychart') {
+      if (!writeChart(map.get(key), was, now)) {
+        map.set(key, sharedChart(json))
+        if (typeof after.elementId === 'string' && map.get('elementId') !== after.elementId) map.set('elementId', after.elementId)
+      }
     } else if (!jsonEqual(plain(map.get(key)), json)) {
       map.set(key, json)
     }
@@ -117,6 +123,39 @@ function writeProps(map: Y.Map<unknown>, prev: object | undefined, next: object,
 const SKIP_ID: ReadonlySet<string> = new Set(['id'])
 const SKIP_PAGE: ReadonlySet<string> = new Set(['id', KEY_OBJECTS, KEY_OBJECT_ORDER])
 const SKIP_DOC: ReadonlySet<string> = new Set(['pages'])
+const SKIP_ROWS: ReadonlySet<string> = new Set(['rows'])
+
+/** Rows are appended or removed by id. A row added by another editor is left alone, a deleted one stays deleted. */
+function writeChart(target: unknown, prev: unknown, next: unknown): boolean {
+  if (!(target instanceof Y.Map)) return false
+  const rows = target.get('rows')
+  const before = readChart(prev)
+  const after = readChart(next)
+  if (!(rows instanceof Y.Array) || !before || !after) return false
+  // After a conflicting merge, the first edit commits the same valid projection the user sees.
+  if (!rows.length || rows.length > MAX_CHART_ROWS) return false
+  if (target.get('kind') !== before.kind && !readChart(plain(target))) return false
+  const old = new Map(before.rows.map((row) => [row.id, row]))
+  const wanted = new Map(after.rows.map((row) => [row.id, row]))
+  const retained = before.rows.filter((row) => wanted.has(row.id))
+  if (retained.some((row, i) => row.id !== after.rows[i].id)) return false
+  const shared = rows.toArray()
+  if (!shared.every((row) => row instanceof Y.Map)) return false
+  writeProps(target, before, after, SKIP_ROWS)
+  for (let i = shared.length - 1; i >= 0; i--) {
+    const row = shared[i]
+    const id = row.get('id')
+    const was = old.get(id)
+    if (!was) continue
+    const now = wanted.get(id)
+    if (now) writeProps(row, was, now, SKIP_ID)
+    else rows.delete(i)
+  }
+  for (const row of after.rows) {
+    if (!old.has(row.id)) rows.push([new Y.Map<unknown>(Object.entries(row))])
+  }
+  return true
+}
 
 /**
  * An object the editor knew (`prev`) but the shared state no longer has was deleted by somebody else: the edit

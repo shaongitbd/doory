@@ -30,6 +30,7 @@ KEY_OBJECT_ORDER = "objectOrder"
 RESERVED_PAGE_KEYS = frozenset({KEY_OBJECTS, KEY_OBJECT_ORDER})
 RESTORED_PAGE_ID = "restored-page"  # the editor puts the same page back (editor/collab/schema.ts)
 MAX_ID_LENGTH = 64
+MAX_CHART_ROWS = 100  # frontend/src/editor/charts/model.ts
 MAX_VALUE_DEPTH = 64
 MAX_SAFE_INTEGER = 2**53
 
@@ -93,7 +94,18 @@ def _unique_ids(items: list[dict]) -> list[str]:
 
 
 def _object_map(props: dict, object_id: str) -> Map:
-    return Map({**{str(key): _clean(value) for key, value in props.items() if key != "id"}, "id": object_id})
+    values = {str(key): _clean(value) for key, value in props.items() if key != "id"}
+    chart = values.get("chart")
+    if props.get("type") == "dorychart" and isinstance(chart, dict):
+        rows = chart.get("rows")
+        # Match the editor's shared chart rows so independent edits merge after a server restart too.
+        if (
+            isinstance(rows, list)
+            and 0 < len(rows) <= MAX_CHART_ROWS
+            and all(isinstance(row, dict) for row in rows)
+        ):
+            values["chart"] = Map({**chart, "rows": Array([Map(row) for row in rows])})
+    return Map({**values, "id": object_id})
 
 
 def _page_map(page: dict, page_id: str) -> Map:
@@ -284,6 +296,21 @@ def _props(source: Any, path: tuple[str, ...], skip: frozenset[str], anomalies: 
     return result
 
 
+def _project_chart(item: dict) -> None:
+    """Keep merged charts plottable without changing the shared rows (see editor/collab/schema.ts)."""
+    chart = item.get("chart")
+    if not isinstance(chart, dict) or not isinstance(chart.get("rows"), list):
+        return
+    rows = chart["rows"][:MAX_CHART_ROWS] or [{"id": "empty", "label": "", "value": 0}]
+    chart["rows"] = rows
+    if chart.get("kind") not in ("pie", "donut"):
+        return
+    values = [row.get("value") if isinstance(row, dict) else None for row in rows]
+    if all(type(v) in (float, int) for v in values) and (min(values) < 0 or max(values) <= 0):
+        chart["kind"] = "bar"
+        item["elementId"] = "chart-bar"
+
+
 def read_document(ydoc: Doc) -> tuple[dict, Anomalies]:
     """The `DoryDocument` held by `ydoc` (rules of section 4.4) and the anomalies found on the way."""
     anomalies = Anomalies()
@@ -314,6 +341,8 @@ def read_document(ydoc: Doc) -> tuple[dict, Anomalies]:
                 continue
             item = _props(object_map, (ROOT_PAGES, page_id, KEY_OBJECTS, object_id), frozenset(), anomalies)
             item["id"] = object_id
+            if item.get("type") == "dorychart" and isinstance(object_map.get("chart"), Map):
+                _project_chart(item)
             objects.append(item)
         page["objects"] = objects
         pages.append(page)

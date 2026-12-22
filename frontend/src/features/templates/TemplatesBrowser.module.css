@@ -4,6 +4,41 @@
   gap: var(--space-6);
 }
 
+.mine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mineHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.mineTitle {
+  font-size: var(--text-lg);
+}
+
+.mineLink {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.mineEmpty {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mineGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-6);
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;

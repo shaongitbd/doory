@@ -9,6 +9,7 @@ import type { CropRect } from '../upscale/types'
 import type { ElementItem } from '@/types/api'
 import type { DocObject, MaskShape } from '@/types/document'
 import type { EditorEngine } from '../editor'
+import type { ChartKind } from '../../charts/model'
 import { UploadError } from '../assets'
 import { applyMask } from '../objects/masks'
 import { applySlotClip } from '../objects/masks'
@@ -22,6 +23,7 @@ import {
   HEADING_FONT,
   SHAPE_FILL,
   TEXT_COLOR,
+  createChart,
   createEllipse,
   createIText,
   createImage,
@@ -320,6 +322,11 @@ export class InsertApi {
   }
 
   /* --------------------------------------------------------------- misc kinds */
+
+  async chart(kind: ChartKind): Promise<void> {
+    const page = this.engine.pageSizeOf(this.engine.state.activePageId)
+    await this.add([createChart(kind, this.center(), defaultShapeSize(page))], t.history.addChart)
+  }
 
   async qr(spec = DEFAULT_QR): Promise<void> {
     const page = this.engine.pageSizeOf(this.engine.state.activePageId)

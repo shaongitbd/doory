@@ -11,7 +11,7 @@ export default function DashboardTemplatesPage() {
         <h1 className={styles.title}>{msg("Templates")}</h1>
         <p className={styles.lead}>{msg("Open a template to preview it, then add a copy to your designs.")}</p>
       </header>
-      <TemplatesBrowser />
+      <TemplatesBrowser showMine />
     </div>
   )
 }
