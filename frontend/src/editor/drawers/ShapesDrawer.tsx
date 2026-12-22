@@ -31,8 +31,6 @@ export function ShapesDrawer({ close }: PanelProps) {
   const editor = useEditor()
   const shape = (kind: ShapeKind) => (): void => void editor.insert.shape(kind)
 
-  const insertChart = (kind: ChartKind): Promise<void> => editor.insert.svgElement(chartSvg(kind), `chart-${kind}`, t.drawers.chartNames[kind])
-
   const basic: ShapeCard[] = [
     { id: 'rect', label: t.basicShapes.rectangle, icon: sv(<rect x="4" y="6" width="20" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />), run: shape('rect') },
     { id: 'ellipse', label: t.basicShapes.circle, icon: sv(<circle cx="14" cy="14" r="10" stroke="currentColor" strokeWidth="1.5" />), run: shape('ellipse') },
@@ -133,7 +131,7 @@ export function ShapesDrawer({ close }: PanelProps) {
             className={ed.shapeBtn}
             data-testid={`chart-${kind}`}
             onClick={() => {
-              void insertChart(kind)
+              void editor.insert.chart(kind)
               close()
             }}
           >

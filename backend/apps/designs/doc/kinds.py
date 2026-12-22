@@ -77,7 +77,7 @@ def contains_image_grid(obj: dict) -> bool:
 
 
 def object_kind(obj: dict) -> str:
-    """qr, image-grid, table, placeholder, element, video, image, text, line, shape, group or unknown.
+    """qr, image-grid, table, placeholder, chart, element, video, image, text, line, shape, group or unknown.
 
     A video clip is a picture (its poster) that also names the clip (`videoSrc`); it is never treated as a
     plain picture, so a picture tool can't swap its poster and leave the clip behind."""
@@ -90,6 +90,8 @@ def object_kind(obj: dict) -> str:
         return "table"
     if obj.get("isPlaceholder") is True:
         return "placeholder"
+    if kind == "dorychart":
+        return "chart"
     if isinstance(obj.get("elementId"), str):
         return "element"
     if kind == "image":

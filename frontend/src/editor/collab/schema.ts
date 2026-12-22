@@ -9,6 +9,7 @@ import * as Y from 'yjs'
 import { type DocObject, type DocPage, type DoryDocument, SCHEMA_VERSION } from '@/types/document'
 import { type Json, jsonEqual, toJson } from '../engine/json'
 import { getPageSize } from '../engine/pageSizes'
+import { MAX_CHART_ROWS, canPlot, type ChartSpec } from '../charts/model'
 
 export const ROOT_META = 'meta'
 export const ROOT_PAGE_ORDER = 'pageOrder'
@@ -55,8 +56,21 @@ function entriesOf(source: object, skip: ReadonlySet<string>): [string, Json][] 
 const NO_KEYS: ReadonlySet<string> = new Set()
 const PAGE_RESERVED: ReadonlySet<string> = new Set([KEY_OBJECTS, KEY_OBJECT_ORDER])
 
+/** Keep the JSON document shape, but let two people edit different cells without replacing the whole chart. */
+export function sharedChart(value: Json): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+  const rows = value.rows
+  if (!Array.isArray(rows) || !rows.length || rows.length > MAX_CHART_ROWS) return value
+  if (rows.some((row) => !row || typeof row !== 'object' || Array.isArray(row))) return value
+  const chart = new Y.Map<unknown>(Object.entries(value))
+  chart.set('rows', Y.Array.from(rows.map((row) => new Y.Map<unknown>(Object.entries(row as object)))))
+  return chart
+}
+
 export function createObjectMap(object: DocObject): Y.Map<unknown> {
-  return new Y.Map<unknown>(entriesOf(object, NO_KEYS))
+  const entries = entriesOf(object, NO_KEYS)
+  if (object.type !== 'dorychart') return new Y.Map<unknown>(entries)
+  return new Y.Map<unknown>(entries.map(([k, value]) => [k, k === 'chart' ? sharedChart(value) : value]))
 }
 
 export function createPageMap(page: DocPage, include: (object: DocObject) => boolean = () => true): Y.Map<unknown> {
@@ -151,9 +165,24 @@ function collect(map: Y.Map<unknown>, skip: ReadonlySet<string>, like: object | 
   return out
 }
 
+/** Two valid edits can leave no rows, too many rows or values a pie cannot plot. Match the server's
+ * projection without changing the shared data, so undo can still restore the original chart. */
+function projectChart(obj: Record<string, unknown>) {
+  const chart = obj.chart as ChartSpec | undefined
+  if (!Array.isArray(chart?.rows)) return
+  const rows = chart.rows.length ? chart.rows.slice(0, MAX_CHART_ROWS) : [{ id: 'empty', label: '', value: 0 }]
+  if ((chart.kind === 'pie' || chart.kind === 'donut') && rows.every((r) => r && Number.isFinite(r.value)) && !canPlot(chart.kind, rows)) {
+    obj.chart = { ...chart, kind: 'bar', rows }
+    obj.elementId = 'chart-bar'
+  } else if (rows.length !== chart.rows.length) {
+    obj.chart = { ...chart, rows }
+  }
+}
+
 function readObject(id: string, map: Y.Map<unknown>, prev?: DocObject): DocObject {
   const next = collect(map, NO_KEYS, prev)
   next.id = id
+  if (next.type === 'dorychart' && map.get('chart') instanceof Y.Map) projectChart(next)
   if (prev && jsonEqual(prev, next)) return prev
   return next as DocObject
 }
