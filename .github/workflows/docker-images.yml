@@ -178,7 +178,10 @@ jobs:
           context: .
           file: deploy/railway/Dockerfile
           platforms: linux/${{ matrix.arch }}
-          build-args: DOORY_VERSION=sha-${{ github.sha }}
+          # No ffmpeg in a published image: it would redistribute a GPL program (THIRD_PARTY.md, like the backend).
+          build-args: |
+            DOORY_VERSION=sha-${{ github.sha }}
+            INSTALL_FFMPEG=false
           outputs: type=image,name=ghcr.io/shaongitbd/doory,push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.meta.outputs.labels }}
 
