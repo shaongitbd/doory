@@ -4,7 +4,7 @@
  */
 import { type Download, type Page, expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { openDownloadDialog, openEditor } from './helpers'
+import { openDownloadDialog, openEditor, openTool, toolbarOf } from './helpers'
 
 async function download(page: Page, format: string, configure?: () => Promise<void>): Promise<{ file: Download; bytes: Buffer }> {
   await openDownloadDialog(page)
@@ -20,6 +20,70 @@ async function download(page: Page, format: string, configure?: () => Promise<vo
 }
 
 test.describe('[engine] export', () => {
+  test('a styled chart keeps its colors, positions and formatted values in downloads', async ({ page }) => {
+    await openEditor(page, 'doc=blank&w=800&h=800')
+    await openTool(page, 'shapes')
+    await page.getByTestId('chart-bar').click()
+    await toolbarOf(page).getByTestId('ed-chart-data').click()
+    await page.getByRole('textbox', { name: 'Label 1' }).fill('A&B')
+    await page.getByRole('textbox', { name: 'Value 1' }).fill('25')
+    await page.keyboard.press('Escape')
+    await toolbarOf(page).getByTestId('ed-chart-style').click()
+    const options = page.getByTestId('ed-chart-style-pop')
+    await options.getByRole('button', { name: 'Ocean' }).click()
+    await options.getByLabel('Data values').check()
+    await options.getByRole('combobox', { name: 'Value format' }).selectOption('percent')
+    await options.getByRole('combobox', { name: 'Decimals' }).selectOption('1')
+    await page.keyboard.press('Escape')
+
+    for (const format of ['PNG', 'JPG', 'SVG', 'PDF']) {
+      const { bytes } = await download(page, format)
+      let image = bytes
+      let mime = format === 'PNG' ? 'image/png' : 'image/jpeg'
+      if (format === 'PDF') {
+        // The browser PDF contains a JPEG of the page. Check its actual content as well as the container.
+        expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
+        const start = bytes.indexOf(Buffer.from([0xff, 0xd8, 0xff]))
+        const end = bytes.indexOf(Buffer.from([0xff, 0xd9]), start)
+        expect(start).toBeGreaterThan(0)
+        expect(end).toBeGreaterThan(start)
+        image = bytes.subarray(start, end + 2)
+      }
+      if (format === 'SVG') {
+        mime = 'image/svg+xml'
+        const svg = bytes.toString('utf8')
+        const result = await page.evaluate((xml) => {
+          const doc = new DOMParser().parseFromString(xml, 'image/svg+xml')
+          return {
+            invalid: !!doc.querySelector('parsererror, image, script'),
+            labels: [...doc.querySelectorAll('text')].map((el) => el.textContent?.trim()),
+            bars: doc.querySelectorAll('rect').length,
+          }
+        }, svg)
+        expect(result.invalid).toBe(false)
+        expect(result.bars).toBeGreaterThanOrEqual(4)
+        expect(result.labels).toEqual(expect.arrayContaining(['A&B', '10.4%', '37.5%']))
+      }
+      const colors = await page.evaluate(async (url) => {
+        const img = new Image()
+        img.src = url
+        await img.decode()
+        const surface = document.createElement('canvas')
+        surface.width = surface.height = 800
+        const ctx = surface.getContext('2d')!
+        ctx.drawImage(img, 0, 0, 800, 800)
+        // The chart is 224 px wide, centred on the 800 px page. Sample bar 1, above bar 1 and inside bar 4.
+        return [[334, 450], [334, 380], [475, 360]].map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data].slice(0, 3))
+      }, `data:${mime};base64,${image.toString('base64')}`)
+      const expected = [[23, 107, 135], [255, 255, 255], [131, 210, 207]]
+      for (const [i, rgb] of colors.entries()) {
+        for (const [j, channel] of rgb.entries()) {
+          expect(Math.abs(channel - expected[i][j]), `${format} sample ${i} channel ${j}`).toBeLessThanOrEqual(mime === 'image/jpeg' ? 12 : 1)
+        }
+      }
+    }
+  })
+
   test('PNG at 2x has the right pixel size and real content', async ({ page }) => {
     await openEditor(page, 'doc=demo')
     const { file, bytes } = await download(page, 'PNG', async () => {

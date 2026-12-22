@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { configureBackgroundRemoval } from '@/editor/engine/bgRemoval/install'
 import { ApiError, authApi, configApi, DEFAULT_CONFIG, isApiError, setUnauthorizedHandler } from '@/lib/api'
 import { setSizeChoicesUser } from '@/lib/sizePresets/choices'
+import { setMyTemplatesUser } from '@/lib/myTemplates'
 import type { ApiUser, AppConfig, RegisterInput } from '@/types/api'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
@@ -115,7 +116,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Pinned and recent sizes belong to the person signed in, not to the page.
   const userId = user?.id ?? null
   useEffect(() => {
-    if (status !== 'loading') setSizeChoicesUser(userId)
+    if (status !== 'loading') {
+      setSizeChoicesUser(userId)
+      setMyTemplatesUser(userId)
+    }
   }, [status, userId])
 
   useEffect(() => {

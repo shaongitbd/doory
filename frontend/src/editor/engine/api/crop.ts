@@ -48,4 +48,9 @@ export class CropApi {
   reset(): void {
     this.session?.reset()
   }
+
+  /** Scales the picture under the crop frame (1 = its size when cropping started). Returns the zoom applied. */
+  setZoom(zoom: number): number {
+    return this.session?.setZoom(zoom) ?? 1
+  }
 }

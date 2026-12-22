@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import styles from './NumberField.module.css'
 
 interface NumberFieldProps {
@@ -35,9 +35,21 @@ export function NumberField({ label, value, onChange, min, max, step = 1, decima
   const [draft, setDraft] = useState<string | null>(null)
   const text = draft ?? fmt(value, decimals)
   const drag = useRef<{ x: number; start: number } | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  /** Escape throws the typed text away: the blur that follows (ours, or a popover closing) must not apply it. */
+  const cancelled = useRef(false)
+  useEffect(() => {
+    // On the window in the capture phase: a popover's Escape handler on the document stops the key before the field sees it.
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' && e.target === input.current) cancelled.current = true
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
 
   const commit = (raw: string): void => {
-    const n = Number.parseFloat(raw.replace(',', '.'))
+    // Strict: "300abc" or "12.5.6" is refused, not read as 300 or 12.5.
+    const n = raw.trim() === '' ? Number.NaN : Number(raw.replace(',', '.'))
     if (Number.isFinite(n)) onChange(clamp(Number(n.toFixed(decimals)), min, max))
   }
 
@@ -91,6 +103,7 @@ export function NumberField({ label, value, onChange, min, max, step = 1, decima
         )}
       </label>
       <input
+        ref={input}
         id={id}
         className={styles.input}
         inputMode="decimal"
@@ -100,7 +113,8 @@ export function NumberField({ label, value, onChange, min, max, step = 1, decima
         title={hint}
         onFocus={(e) => e.currentTarget.select()}
         onBlur={() => {
-          if (draft !== null) commit(draft)
+          if (draft !== null && !cancelled.current) commit(draft)
+          cancelled.current = false
           setDraft(null)
         }}
         onChange={(e) => setDraft(e.target.value)}

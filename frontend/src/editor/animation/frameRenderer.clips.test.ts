@@ -87,10 +87,12 @@ describe('video clips in the frame renderer', () => {
     const renderer = await createFrameRenderer(page([clip()]), SIZE, ctx, { multiplier: 1, media })
     expect(renderer.hasClips).toBe(true)
     expect(media).toHaveBeenCalledWith(expect.objectContaining({ url: '/media/c.mp4', speed: 1 }), expect.any(Function))
-    // No picture yet: the poster (blank here).
+    // Before the clip starts the playhead is in an empty area: the page background, not a frozen first frame.
     expect(pixelAt(renderer.render(0), 30, 20)).toEqual([255, 255, 255])
     fake.show('#0000ff')
-    expect(pixelAt(renderer.render(0), 30, 20)).toEqual([0, 0, 255])
+    expect(pixelAt(renderer.render(0), 30, 20)).toEqual([255, 255, 255])
+    // Inside the clip's own time the picture of the moment shows, scaled to the object.
+    expect(pixelAt(renderer.render(1500), 30, 20)).toEqual([0, 0, 255])
     // Outside the object nothing changes.
     expect(pixelAt(renderer.canvas, 80, 50)).toEqual([255, 255, 255])
   })
@@ -99,9 +101,9 @@ describe('video clips in the frame renderer', () => {
     const fake = fakeSource()
     const renderer = await createFrameRenderer(page([clip()]), SIZE, ctx, { multiplier: 1, media: () => fake.source })
     fake.show('#0000ff')
-    renderer.render(500)
+    renderer.render(1500)
     fake.show('#00ff00')
-    expect(pixelAt(renderer.render(500), 30, 20)).toEqual([0, 255, 0])
+    expect(pixelAt(renderer.render(1500), 30, 20)).toEqual([0, 255, 0])
   })
 
   it('asks for the clip time of the page time, and whether the clip is moving', async () => {
@@ -143,7 +145,7 @@ describe('video clips in the frame renderer', () => {
     const fake = fakeSource()
     const renderer = await createFrameRenderer(page([clip({ maskShape: 'circle' })]), SIZE, ctx, { multiplier: 1, media: () => fake.source })
     fake.show('#0000ff')
-    const frame = renderer.render(0)
+    const frame = renderer.render(1500)
     expect(pixelAt(frame, 30, 20)).toEqual([0, 0, 255]) // the middle
     expect(pixelAt(frame, 11, 11)).toEqual([255, 255, 255]) // a corner, outside the circle
   })

@@ -65,6 +65,9 @@ ENV PYTHONUNBUFFERED=1 \
     VIDEO_ENABLED=${INSTALL_FFMPEG} \
     EXPORT_CHROMIUM_NO_SANDBOX=true
 
+# The security fixes Debian has made since the base image was built.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 RUN groupadd --system --gid 10001 doory \
     && useradd --system --uid 10001 --gid doory --home-dir /app --shell /usr/sbin/nologin doory
 

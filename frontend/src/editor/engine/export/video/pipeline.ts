@@ -137,13 +137,25 @@ async function runWebCodecs(job: VideoJob, prepared: Prepared, plan: Extract<Enc
       audioNext += 1
     }
   }
+  let outputIndex = 0
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
+      // Chunks arrive in decode order, but their timestamps are presentation timestamps: with B-frames they can go
+      // backwards. Give each chunk the decode time its place in the output implies, and let the muxer store the offset.
+      const frame = outputIndex
+      outputIndex += 1
+      const decodeUs = frameTimestampUs(frame, fps)
       try {
         const data = new Uint8Array(chunk.byteLength)
         chunk.copyTo(data)
-        feedSound(chunk.timestamp + 500_000)
-        container.addVideo({ data, key: chunk.type === 'key', timestampUs: chunk.timestamp, durationUs: chunk.duration ?? frameDurationUs(Math.round((chunk.timestamp * fps) / 1_000_000), fps) }, meta)
+        feedSound(decodeUs + 500_000)
+        container.addVideo({
+          data,
+          key: chunk.type === 'key',
+          timestampUs: chunk.timestamp,
+          durationUs: chunk.duration ?? frameDurationUs(frame, fps),
+          compositionOffsetUs: chunk.timestamp - decodeUs,
+        }, meta)
       } catch (error) {
         failure ??= error
       }

@@ -17,6 +17,8 @@ import { newId } from '@/lib/document'
 import type { ArrowHead, MaskShape } from '@/types/document'
 import { fontStack } from '../text/fontStack'
 import { DoryLine } from './DoryLine'
+import { DoryChart } from './DoryChart'
+import { sampleChart, type ChartKind } from '../../charts/model'
 import type { DoryProps, QrSpec } from './dory'
 import { PATH_SHAPES, regularPolygonPoints, starPoints } from './shapeGeometry'
 import { applyMask } from './masks'
@@ -185,6 +187,13 @@ export function createPathShape(shapeId: string, at: Placement, size: number): P
   const longest = Math.max(path.width, path.height) || 100
   path.set({ scaleX: size / longest, scaleY: size / longest, left: at.x, top: at.y })
   return finish(path, { shapeKind: 'path', shapeId })
+}
+
+export function createChart(kind: ChartKind, at: Placement, size: number): DoryChart {
+  const obj = new DoryChart({
+    chart: sampleChart(kind), left: at.x, top: at.y, originX: 'center', originY: 'center', width: size, height: size,
+  })
+  return finish(obj, { elementId: `chart-${kind}`, name: t.drawers.chartNames[kind] })
 }
 
 export interface LineOptions {

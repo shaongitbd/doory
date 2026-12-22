@@ -8,6 +8,7 @@ import { t } from '../strings'
 import ed from '../chrome/ed.module.css'
 import { CHART_KINDS, type ChartKind, chartSvg } from './charts'
 import { pageCentre } from './insertAt'
+import { TablePicker } from './TablePicker'
 import styles from './Drawers.module.css'
 
 interface ShapeCard {
@@ -29,8 +30,6 @@ const sv = (children: ReactNode): ReactNode => (
 export function ShapesDrawer({ close }: PanelProps) {
   const editor = useEditor()
   const shape = (kind: ShapeKind) => (): void => void editor.insert.shape(kind)
-
-  const insertChart = (kind: ChartKind): Promise<void> => editor.insert.svgElement(chartSvg(kind), `chart-${kind}`, t.drawers.chartNames[kind])
 
   const basic: ShapeCard[] = [
     { id: 'rect', label: t.basicShapes.rectangle, icon: sv(<rect x="4" y="6" width="20" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />), run: shape('rect') },
@@ -97,6 +96,7 @@ export function ShapesDrawer({ close }: PanelProps) {
   return (
     <>
       {group(t.drawers.basicShapes, basic)}
+      <TablePicker close={close} />
       {group(t.drawers.decorative, decorative)}
       {group(t.drawers.moreBasics, moreBasics)}
       {group(t.drawers.linesAndArrows, lines)}
@@ -131,7 +131,7 @@ export function ShapesDrawer({ close }: PanelProps) {
             className={ed.shapeBtn}
             data-testid={`chart-${kind}`}
             onClick={() => {
-              void insertChart(kind)
+              void editor.insert.chart(kind)
               close()
             }}
           >

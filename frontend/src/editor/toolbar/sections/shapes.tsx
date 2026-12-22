@@ -89,7 +89,7 @@ function ShapeMore({ stroke }: { stroke: boolean }) {
           </Accordion>
         ) : null}
         <Accordion title={t.ctx.moreSectionEffects} testId="more-effects">
-          <EffectsPanel text={false} />
+          <EffectsPanel text={false} shape />
         </Accordion>
         <Accordion title={t.ctx.moreSectionPosition} testId="more-position">
           <PositionPanel />

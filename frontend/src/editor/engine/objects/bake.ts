@@ -4,6 +4,7 @@
  */
 import { Ellipse, type FabricObject, IText, Rect, Triangle } from 'fabric'
 import { DoryLine } from './DoryLine'
+import { DoryTable } from './DoryTable'
 import { asDory } from './dory'
 import { MIN_FIT_FONT_SIZE, refitTextbox } from './textStyle'
 
@@ -42,6 +43,11 @@ export function bakeScale(obj: FabricObject): boolean {
   const sy = Math.abs(obj.scaleY)
   const keepFlipX = obj.scaleX < 0
   const keepFlipY = obj.scaleY < 0
+
+  if (obj instanceof DoryTable) {
+    obj.bakeScale()
+    return true
+  }
 
   if (obj instanceof IText) {
     const d = asDory(obj)

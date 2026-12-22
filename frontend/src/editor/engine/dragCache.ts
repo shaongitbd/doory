@@ -12,6 +12,7 @@
  * uncached path (see dragCache.test.ts).
  */
 import { type Canvas, FabricObject } from 'fabric'
+import { asDory } from './objects/dory'
 
 /** Below this many objects a full repaint is cheap enough that the cache would only add latency. */
 export const DRAG_CACHE_MIN_OBJECTS = 40
@@ -69,14 +70,15 @@ export class DragLayerCache {
   /**
    * Starts (or restarts, when Fabric dropped the list) cached painting for the current selection.
    * A selection that is not one contiguous run in the stacking order cannot be split into "below" and
-   * "above", so it keeps the normal path.
+   * "above", so it keeps the normal path. So does cropping: dragging the crop frame moves the picture as well,
+   * which would stand still in a bitmap.
    */
   ensure(): void {
     if (this.active) return
     this.discard()
     const canvas = this.canvas
     const objects = canvas.getObjects()
-    if (objects.length < DRAG_CACHE_MIN_OBJECTS) return
+    if (objects.length < DRAG_CACHE_MIN_OBJECTS || objects.some((o) => asDory(o).isUi)) return
     const selected = canvas.getActiveObjects()
     if (selected.length === 0) return
     const indexes = selected.map((o) => objects.indexOf(o))
