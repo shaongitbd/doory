@@ -480,6 +480,7 @@ const english = {
     cropApply: 'Done',
     cropCancel: 'Cancel',
     cropFree: 'Free',
+    cropZoom: 'Zoom',
     filters: 'Adjust',
     canvasColors: 'Colors in canvas',
     colorPalette: 'Color palette',
