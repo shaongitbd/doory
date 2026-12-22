@@ -571,6 +571,27 @@ def test_replace_image_refuses_non_images_and_ambiguous_sources():
         )
 
 
+def test_table_is_one_layer_with_its_grid_size_and_cell_data_intact():
+    table = {
+        "id": "menu",
+        "type": "dorytable",
+        "width": 300,
+        "height": 48,
+        "left": 150,
+        "top": 24,
+        "table": {
+            "version": 1,
+            "rows": [{"id": "r", "size": 48}],
+            "columns": [{"id": "a", "size": 200}, {"id": "b", "size": 100}],
+        },
+        "cell_1_r_a": {"text": "Tea", "fill": "#86efac"},
+    }
+    document = valid(make_doc(objects=[table]))
+    assert document["pages"][0]["objects"][0]["cell_1_r_a"] == table["cell_1_r_a"]
+    (summary,) = summarize_document(document)["pages"][0]["objects"]
+    assert (summary["kind"], summary["rows"], summary["columns"]) == ("table", 1, 2)
+
+
 def test_image_grids_have_a_semantic_kind_and_summary():
     grid = image_grid()
     assert object_kind(grid) == "image-grid"

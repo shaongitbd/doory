@@ -31,6 +31,32 @@ async function openGuestDesign(page: Page, seed: Parameters<typeof seedLocalDesi
   return designId
 }
 
+test('a guest can edit a saved table again after an IndexedDB reload', async ({ browser }) => {
+  const { page, problems } = await openContext(browser, null)
+  await openGuestDesign(page, { title: 'Timetable', width: 800, height: 600 })
+  await page.getByTestId('ed-add-entry-shapes').click()
+  await page.locator('summary').filter({ hasText: /^Table$/ }).click()
+  await page.getByTestId('table-size-3-3').click()
+  const input = page.getByTestId('table-cell-input')
+  const editCenter = async () => {
+    const artboard = page.locator('[data-artboard]').first()
+    await artboard.dblclick()
+    await expect(input).toBeFocused()
+  }
+  await editCenter()
+  await input.fill('Tuesday')
+  await input.press('Escape')
+  await expect.poll(() => localDesignsJson(page)).toContain('Tuesday')
+  await page.reload()
+  await editorReady(page)
+  await editCenter()
+  await expect(input).toHaveValue('Tuesday')
+  await input.fill('Wednesday')
+  await input.press('Escape')
+  await expect.poll(() => localDesignsJson(page)).toContain('Wednesday')
+  problems.assertNone()
+})
+
 test.describe('a guest designs, then signs up', () => {
   test('starting from the landing page, the work survives a reload and Sign up moves it, images included, into the account', async ({ browser }) => {
     const { page, problems } = await openContext(browser, null)

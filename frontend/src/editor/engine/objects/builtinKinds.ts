@@ -19,7 +19,7 @@ import { t } from '../../strings'
 import { CLIP_PROPS, isClip } from '../../clips/model'
 import { readImageGridSpec } from '../../grids/model'
 import { reconcileImageGridChildren } from './imageGrid'
-
+import './DoryTable'
 
 const TEXT_TYPES = new Set(['textbox', 'itext', 'text'])
 const SHAPE_TYPES = new Set(['rect', 'ellipse', 'circle', 'triangle', 'polygon', 'polyline', 'path'])
@@ -47,6 +47,13 @@ function hydrateImage(obj: FabricObject): void {
 }
 
 export function registerBuiltinKinds(): void {
+  registerObjectKind(writableMetadata({
+    id: 'table',
+    get label() { return t.kinds.table },
+    priority: 95,
+    matches: (o) => typeOf(o) === 'dorytable',
+  }))
+
   registerObjectKind(writableMetadata({
     id: 'qr',
     get label() { return t.kinds.qr },
