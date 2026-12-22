@@ -3,6 +3,8 @@ import { detectLocale, resolveLocale, setLocale, getLocale, LOCALE_KEY, subscrib
 import { activateLocale, loadLocale, localized, msg } from './catalog'
 import de from './de.json'
 import { functions as deFunctions } from './functions-de'
+import italian from './it.json'
+import { functions as itFunctions } from './functions-it'
 import zhCN from './zh-CN.json'
 import zhTW from './zh-TW.json'
 import english from './en.json'
@@ -22,6 +24,13 @@ describe('locale choice', () => {
     [['de-AT'], 'de'],
     [['de-CH'], 'de'],
     [['DE_ch'], 'de'],
+    [['it'], 'it'],
+    [['it-IT'], 'it'],
+    [['it-CH'], 'it'],
+    [['IT_it'], 'it'],
+    [['fr-FR', 'it-IT', 'en-US'], 'it'],
+    [['en-US', 'it-IT'], 'en'],
+    [['zh-TW', 'it-IT'], 'zh-TW'],
     [['fr-FR', 'de-DE', 'en-US'], 'de'],
     [['en-US', 'de-DE'], 'en'],
     [['zh-TW', 'de-DE'], 'zh-TW'],
@@ -38,6 +47,8 @@ describe('locale choice', () => {
     expect(resolveLocale('de', ['zh-TW', 'en-US'])).toBe('de')
     expect(resolveLocale('en', ['de-DE'])).toBe('en')
     expect(resolveLocale('invalid', ['de-CH'])).toBe('de')
+    expect(resolveLocale('it', ['de-DE'])).toBe('it')
+    expect(resolveLocale('invalid', ['it-CH'])).toBe('it')
     expect(resolveLocale('invalid', ['zh-CN'])).toBe('zh-CN')
     setLocale('zh-CN')
     expect(getLocale()).toBe('zh-CN')
@@ -57,13 +68,13 @@ describe('locale choice', () => {
 })
 
 describe('translation completeness', () => {
-  it.each(['de', 'zh-CN', 'zh-TW'] as const)('%s has exactly the English editor key set', locale => {
-    expect(Object.keys(locale === 'de' ? de : locale === 'zh-CN' ? zhCN : zhTW).sort()).toEqual(englishKeys)
+  it.each(['de', 'it', 'zh-CN', 'zh-TW'] as const)('%s has exactly the English editor key set', locale => {
+    expect(Object.keys(locale === 'de' ? de : locale === 'it' ? italian : locale === 'zh-CN' ? zhCN : zhTW).sort()).toEqual(englishKeys)
     expect(englishKeys.length).toBeGreaterThan(1000)
-    const localizedFunctions = locale === 'de' ? deFunctions : locale === 'zh-CN' ? zhCNFunctions : zhTWFunctions
+    const localizedFunctions = locale === 'de' ? deFunctions : locale === 'it' ? itFunctions : locale === 'zh-CN' ? zhCNFunctions : zhTWFunctions
     expect(Object.keys(localizedFunctions).sort()).toEqual(Object.keys(functionInventory).sort())
   })
-  it.each([['de', de], ['zh-CN', zhCN], ['zh-TW', zhTW]] as const)('%s preserves static placeholders', (_locale, catalog) => {
+  it.each([['de', de], ['it', italian], ['zh-CN', zhCN], ['zh-TW', zhTW]] as const)('%s preserves static placeholders', (_locale, catalog) => {
     const tokens = (text: string) => text.match(/\$?\{[^{}]+\}/g)?.sort() ?? []
     for (const [key, source] of Object.entries(english)) {
       const translated = catalog[key as keyof typeof catalog]
@@ -115,5 +126,22 @@ describe('German switching', () => {
     await activateLocale('de')
     expect(getLocale()).toBe('de')
     expect(document.documentElement.lang).toBe('de')
+  })
+})
+
+describe('Italian switching', () => {
+  it('loads messages before notifying, uses Italian plurals and persists the choice', async () => {
+    const strings = localized({ topbar: { file: 'File' }, announce: { deleted: (n: number) => `Deleted ${n} layers` } })
+    const listener = vi.fn(() => { expect(msg('Settings')).toBe('Impostazioni') })
+    const unsubscribe = subscribeLocale(listener)
+    try {
+      await activateLocale('it')
+      expect(listener).toHaveBeenCalledTimes(1)
+      expect(strings.announce.deleted(1)).toBe('1 livello eliminato')
+      expect(strings.announce.deleted(2)).toBe('2 livelli eliminati')
+      expect(document.documentElement.lang).toBe('it')
+      expect(resolveLocale(localStorage.getItem(LOCALE_KEY), ['en-US'])).toBe('it')
+      expect(msg('A missing translation')).toBe('A missing translation')
+    } finally { unsubscribe() }
   })
 })

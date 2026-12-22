@@ -10,7 +10,7 @@ afterEach(() => setLocale('en'))
 const api = (status: number, code: string, message = 'Server words', extra: Partial<ConstructorParameters<typeof ApiError>[0]> = {}) => new ApiError({ status, code, message, ...extra })
 
 describe('what a failed download tells the user', () => {
-  it.each(['de', 'zh-CN', 'zh-TW'] as const)('localizes every folded-PDF server validation error in %s', async locale => {
+  it.each(['de', 'it', 'zh-CN', 'zh-TW'] as const)('localizes every folded-PDF server validation error in %s', async locale => {
     await activateLocale(locale)
     const f = t.print.fold.errors
     for (const [source, message] of [

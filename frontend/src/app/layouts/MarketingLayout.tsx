@@ -58,6 +58,7 @@ export function MarketingHeader() {
           <select aria-label={msg("Language")} className={styles.language} value={locale} onChange={event => { void activateLocale(event.target.value as Locale) }}>
             <option value="en">{msg("English")}</option>
             <option value="de">Deutsch</option>
+            <option value="it">Italiano</option>
             <option value="zh-CN">简体中文</option>
             <option value="zh-TW">繁體中文</option>
           </select>
