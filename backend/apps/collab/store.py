@@ -172,13 +172,14 @@ def flush_document(
 ) -> FlushResult:
     """Write `document` (already validated) to the design when it is newer than what was saved."""
     with transaction.atomic():
-        state = YState.objects.select_for_update().filter(design_id=design_id).first()
+        # The design row first, then the state row, as `load_or_init` does; the reverse order can deadlock.
         design = (
             Design.objects.select_for_update()
             .defer("document")
             .filter(pk=design_id, trashed_at__isnull=True)
             .first()
         )
+        state = YState.objects.select_for_update().filter(design_id=design_id).first()
         if state is None or design is None:
             return FlushResult(False, reason="gone")
         if version <= state.flushed_version:
