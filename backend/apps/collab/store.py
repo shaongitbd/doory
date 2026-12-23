@@ -245,14 +245,25 @@ def commit_replacement(design_id: uuid.UUID, ticket: ReplaceTicket, delta: bytes
         return state.version
 
 
-def load_current(design_id: uuid.UUID) -> tuple[bytes, list[bytes]] | None:
-    """Snapshot and update rows as they are now (a room that fell behind re-reads them)."""
+@dataclass
+class CurrentState:
+    snapshot: bytes
+    updates: list[bytes]
+    version: int
+
+
+def load_current(design_id: uuid.UUID) -> CurrentState | None:
+    """Snapshot, update rows and version as they are now (a room that fell behind re-reads them).
+
+    The version comes from the same locked read as the rows: a version read afterwards could count a batch
+    appended in between, which the caller never saw.
+    """
     with transaction.atomic():
         state = YState.objects.select_for_update().filter(design_id=design_id).first()
         if state is None:
             return None
         updates = [bytes(row.data) for row in YUpdate.objects.filter(design_id=design_id).order_by("version")]
-        return bytes(state.snapshot), updates
+        return CurrentState(bytes(state.snapshot), updates, state.version)
 
 
 def current_version(design_id: uuid.UUID) -> int | None:
