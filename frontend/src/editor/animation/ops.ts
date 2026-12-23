@@ -6,7 +6,7 @@
  */
 import type { Anim, AnimDirection, AnimEasing, DoryDocument, DocPage, ObjectAnimation, PageTransition } from '@/types/document'
 import { pageSeconds } from '../presenter/timing'
-import { type AnimSlot, DELAY_RANGE, DURATION_RANGE, TRANSITION_RANGE, clampNumber, isDirection, normalizeAnim, normalizeObjectAnimation, pageTiming } from './model'
+import { type AnimSlot, DELAY_RANGE, DURATION_RANGE, TIME_STEP_MS, TRANSITION_RANGE, clampNumber, isDirection, normalizeAnim, normalizeObjectAnimation, pageTiming } from './model'
 import { type InOutPreset, type EmphasisPreset, emphasisPresets, inOutPresets, transitionPresets } from './presets'
 
 export function presetFor(slot: AnimSlot, id: string): InOutPreset | EmphasisPreset | undefined {
@@ -22,6 +22,11 @@ export function directionsOf(slot: AnimSlot, id: string): readonly AnimDirection
 /** True when the preset can step through the lines, words and letters of text. */
 export function supportsTextUnits(slot: AnimSlot, id: string): boolean {
   return slot !== 'emphasis' && inOutPresets.get(id)?.textUnits === true
+}
+
+/** True when the preset has no effect to set up: the object only shows or goes away. */
+export function isInstant(slot: AnimSlot, id: string): boolean {
+  return slot !== 'emphasis' && inOutPresets.get(id)?.instant === true
 }
 
 /** An exit starts slowly and ends fast, the mirror of an enter's arrival. */
@@ -74,6 +79,18 @@ export function withPreset(current: ObjectAnimation | undefined, slot: AnimSlot,
   const intensity = previous?.intensity ?? preset.defaults.intensity
   if (intensity !== undefined) anim.intensity = intensity
   return { ...current, [slot]: anim }
+}
+
+/** How long an object put on the timeline stays up. */
+const TIMELINE_STAY_MS = 3000
+
+/** `current` shown from `atMs` for three seconds, without an effect. Unchanged when it already has an enter or an exit. */
+export function withTimes(current: ObjectAnimation | undefined, atMs: number): ObjectAnimation {
+  if (current?.enter || current?.exit) return current
+  const appear = (delayMs: number): Anim => ({ preset: 'appear', durationMs: DURATION_RANGE.min, delayMs: clampNumber(delayMs, DELAY_RANGE.min, DELAY_RANGE.max), easing: 'linear' })
+  // Down to the grid, so that an object added at the playhead is there at the playhead.
+  const start = Math.floor(atMs / TIME_STEP_MS) * TIME_STEP_MS
+  return { ...current, enter: appear(start), exit: appear(start + TIMELINE_STAY_MS - DURATION_RANGE.min) }
 }
 
 /**

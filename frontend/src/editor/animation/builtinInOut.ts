@@ -182,6 +182,7 @@ const whip: EffectFn = (p, c) => {
 export function registerBuiltinInOut(): void {
   const n = localized(a.presets, 'animation.presets')
   const reg = registerInOutPreset
+  reg(writableMetadata({ id: 'appear', get label() { return n.appear }, group: 'basic', order: 5, defaults: { durationMs: 100, easing: 'linear' }, instant: true, effect: () => ({}) }))
   reg(writableMetadata({ id: 'fade', get label() { return n.fade }, group: 'basic', order: 10, defaults: { durationMs: 600, easing: 'ease-out' }, textUnits: true, effect: fade }))
   reg(writableMetadata({ id: 'rise', get label() { return n.rise }, group: 'basic', order: 20, defaults: { durationMs: 700, easing: 'ease-out' }, textUnits: true, effect: rise }))
   reg(writableMetadata({ id: 'drop', get label() { return n.drop }, group: 'basic', order: 30, defaults: { durationMs: 700, easing: 'ease-out' }, textUnits: true, effect: drop }))

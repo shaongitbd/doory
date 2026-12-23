@@ -10,7 +10,7 @@
 import type { FabricObject } from 'fabric'
 import type { Anim, ObjectAnimation } from '@/types/document'
 import { type AnimSlot } from '../../animation/model'
-import { readAnimation, withPatch, withPreset, withoutSlot } from '../../animation/ops'
+import { readAnimation, withPatch, withPreset, withTimes, withoutSlot } from '../../animation/ops'
 import { pageStyleById, stylePageObjects } from '../../animation/pageStyles'
 import { inOutPresets, emphasisPresets } from '../../animation/presets'
 import { animationStrings as a } from '../../animation/strings'
@@ -68,6 +68,11 @@ export class AnimationApi {
     const label = had ? a.history.change : slot === 'enter' ? a.history.addEnter : slot === 'exit' ? a.history.addExit : a.history.addEmphasis
     const changed = this.update(targets, (current) => withPreset(current, slot, presetId, page), label)
     if (changed > 0) this.engine.announce(a.announce.added(preset.label))
+  }
+
+  /** Shows the selected objects (or `ids`) from `atMs` for three seconds, without an effect. One that already comes in or leaves keeps its times. */
+  addToTimeline(atMs: number, ids?: readonly string[]): void {
+    if (this.update(this.targets(ids), (current) => withTimes(current, atMs), a.timeline.add) > 0) this.engine.announce(a.announce.added(a.presets.appear))
   }
 
   /**

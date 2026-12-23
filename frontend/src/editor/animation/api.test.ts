@@ -5,6 +5,7 @@ import { createMemoryAdapter } from '../dev/memoryAdapter'
 import { EditorEngine } from '../engine/editor'
 import { inPlaceChange, planPage } from '../engine/remoteSync'
 import { PAGE_STYLES } from './pageStyles'
+import { sampleObject } from './sampler'
 
 async function setup(options: { mode?: 'guest' | 'shared-view'; doc?: DoryDocument } = {}) {
   const doc = options.doc ?? createBlankDocument(800, 600)
@@ -43,6 +44,24 @@ describe('AnimationApi', () => {
     expect(animationOfFirst(engine)).toBeUndefined()
     await engine.redo()
     expect(animationOfFirst(engine)?.enter?.preset).toBe('rise')
+    engine.dispose()
+  })
+
+  it('puts the selected object on the timeline for three seconds, there from the playhead, as one undo step', async () => {
+    const { engine } = await setup()
+    await engine.insert.shape('rect')
+    engine.animation.addToTimeline(5040)
+    const appear = { preset: 'appear', durationMs: 100, easing: 'linear' }
+    const added = { enter: { ...appear, delayMs: 5000 }, exit: { ...appear, delayMs: 7900 } }
+    expect(animationOfFirst(engine)).toEqual(added)
+    const page = { width: 800, height: 600 }
+    const visible = [4999, 5000, 7999, 8000].map((t) => sampleObject(objects(engine)[0], t, page).visible)
+    expect(visible).toEqual([false, true, true, false])
+    // Its times are the user's from here on.
+    engine.animation.addToTimeline(0)
+    expect(animationOfFirst(engine)).toEqual(added)
+    await engine.undo()
+    expect(animationOfFirst(engine)).toBeUndefined()
     engine.dispose()
   })
 

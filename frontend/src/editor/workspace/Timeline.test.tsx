@@ -100,6 +100,19 @@ describe('Timeline', () => {
     expect(screen.getByTestId('tl-bar-t-enter')).toHaveAccessibleName(COPY.bar('Enter', 'Rise', '0:00.5', '0.8 s'))
   })
 
+  it('adds the selected element with a button, and its bars only move', async () => {
+    const ctx = await open({ objects: [rectObject('plain', 600, 400)] })
+    engine = ctx.engine
+    const add = screen.getByRole('button', { name: COPY.add })
+    expect(add).toBeDisabled()
+    await act(async () => ctx.engine.select(['plain']))
+    await userEvent.click(add)
+    expect(screen.getByTestId('tl-bar-plain-enter')).toHaveAccessibleName(COPY.bar('Enter', 'Appear', '0:00.0', '0.1 s'))
+    expect(screen.getByTestId('tl-bar-plain-exit')).toHaveAccessibleName(COPY.bar('Exit', 'Appear', '0:02.9', '0.1 s'))
+    expect(screen.getByTestId('tl-bar-plain-exit').querySelector('[data-edge]')).toBeNull()
+    expect(add).toBeDisabled()
+  })
+
   it('lists lanes by their start', async () => {
     const ctx = await open({ objects: [rectObject('late', 100, 100, enter('fade', 2000)), rectObject('early', 300, 100, enter('fade', 0))] })
     engine = ctx.engine

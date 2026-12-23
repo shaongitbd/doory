@@ -1,6 +1,7 @@
 /** English strings of animation; `strings.ts` exposes them as `t.animation`. */
 export const animationStrings = {
   presets: {
+    appear: 'Appear',
     fade: 'Fade',
     rise: 'Rise',
     drop: 'Drop',
@@ -115,8 +116,9 @@ export const animationStrings = {
     scrub: 'Playhead',
     ruler: 'Time ruler. Click to move the playhead.',
     pageEndShort: 'Page end',
+    add: 'Add to timeline',
     empty: 'No animations on this page yet.',
-    emptyHint: 'Select an element and choose an animation in the Animate panel.',
+    emptyHint: 'Select an element and add it to the timeline, or choose an animation in the Animate panel.',
     openPanel: 'Open Animate',
     overrun: (over: string): string => `Animations run ${over} past the page time`,
     extend: 'Fit page time',

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { Anim, AnimDirection, AnimEasing, AnimTextUnit } from '@/types/document'
 import { EASINGS } from '../animation/easing'
 import { DELAY_RANGE, DURATION_RANGE, type AnimSlot, TEXT_UNITS } from '../animation/model'
-import { directionsOf, supportsTextUnits } from '../animation/ops'
+import { directionsOf, isInstant, supportsTextUnits } from '../animation/ops'
 import { t } from '../strings'
 import { NumberField } from '../ui/NumberField'
 import { Segmented } from '../ui/Segmented'
@@ -37,6 +37,7 @@ interface SettingsProps {
 
 export function AnimateSettings({ slot, anim, hasText, onPatch }: SettingsProps) {
   const directions = directionsOf(slot, anim.preset)
+  const instant = isInstant(slot, anim.preset)
   const names = slot === 'exit' ? COPY.directionTo : COPY.directionFrom
   const showUnits = hasText && supportsTextUnits(slot, anim.preset)
   const units = TEXT_UNITS.map((value) => ({ value, label: COPY.units[value] }))
@@ -55,18 +56,20 @@ export function AnimateSettings({ slot, anim, hasText, onPatch }: SettingsProps)
         </div>
       ) : null}
       <div className={styles.pair}>
-        <NumberField
-          label={COPY.duration}
-          showLabel
-          value={seconds(anim.durationMs)}
-          min={DURATION_RANGE.min / 1000}
-          max={DURATION_RANGE.max / 1000}
-          step={0.1}
-          decimals={1}
-          suffix={COPY.seconds}
-          hint={COPY.durationHint}
-          onChange={(v) => onPatch({ durationMs: Math.round(v * 1000) }, 'duration')}
-        />
+        {instant ? null : (
+          <NumberField
+            label={COPY.duration}
+            showLabel
+            value={seconds(anim.durationMs)}
+            min={DURATION_RANGE.min / 1000}
+            max={DURATION_RANGE.max / 1000}
+            step={0.1}
+            decimals={1}
+            suffix={COPY.seconds}
+            hint={COPY.durationHint}
+            onChange={(v) => onPatch({ durationMs: Math.round(v * 1000) }, 'duration')}
+          />
+        )}
         <NumberField
           label={COPY.delay}
           showLabel
@@ -80,17 +83,19 @@ export function AnimateSettings({ slot, anim, hasText, onPatch }: SettingsProps)
           onChange={(v) => onPatch({ delayMs: Math.round(v * 1000) }, 'delay')}
         />
       </div>
-      <label className={styles.field}>
-        <span className={styles.fieldLabel}>{COPY.easing}</span>
-        <Select aria-label={COPY.easing} value={anim.easing} data-testid="animate-easing" onChange={(e) => onPatch({ easing: e.target.value as AnimEasing }, 'easing')}>
-          {EASINGS.map((easing) => (
-            <option key={easing} value={easing}>
-              {COPY.easings[easing]}
-            </option>
-          ))}
-        </Select>
-      </label>
-      <Slider label={COPY.intensity} min={0} max={100} step={5} value={Math.round((anim.intensity ?? 0.5) * 100)} display={`${Math.round((anim.intensity ?? 0.5) * 100)}%`} onChange={(v) => onPatch({ intensity: v / 100 }, 'intensity')} />
+      {instant ? null : (
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>{COPY.easing}</span>
+          <Select aria-label={COPY.easing} value={anim.easing} data-testid="animate-easing" onChange={(e) => onPatch({ easing: e.target.value as AnimEasing }, 'easing')}>
+            {EASINGS.map((easing) => (
+              <option key={easing} value={easing}>
+                {COPY.easings[easing]}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
+      {instant ? null : <Slider label={COPY.intensity} min={0} max={100} step={5} value={Math.round((anim.intensity ?? 0.5) * 100)} display={`${Math.round((anim.intensity ?? 0.5) * 100)}%`} onChange={(v) => onPatch({ intensity: v / 100 }, 'intensity')} />}
       {showUnits ? (
         <div className={styles.field}>
           <span className={styles.fieldLabel}>{COPY.by}</span>

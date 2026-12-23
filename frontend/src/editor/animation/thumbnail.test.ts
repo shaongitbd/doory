@@ -23,7 +23,8 @@ function differs(a: Uint8ClampedArray, b: Uint8ClampedArray): boolean {
 const anim = (preset: string, defaults: { durationMs: number; easing: Anim['easing'] }): Anim => ({ preset, delayMs: 0, ...defaults })
 
 describe('thumbnails of enter and exit presets', () => {
-  for (const preset of inOutPresets.list()) {
+  // An instant preset has no half way: it shows the card at rest.
+  for (const preset of inOutPresets.list().filter((p) => !p.instant)) {
     for (const slot of ['enter', 'exit'] as const) {
       it(`${preset.id} (${slot}) shows something different half way than at rest, and nothing at its hidden end`, () => {
         const a = anim(preset.id, preset.defaults)
