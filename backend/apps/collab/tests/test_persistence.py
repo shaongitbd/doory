@@ -436,6 +436,41 @@ async def test_a_batch_stored_during_a_resync_is_fetched_by_the_next_one(env, se
     assert stored_meanwhile and registry_b.counters["resyncs"] >= 2
 
 
+async def test_a_room_that_missed_a_batch_does_not_claim_it_when_saving(env, settings):
+    """A room that lost a layer message has applied later batches but not that one. Its save must not be
+    recorded under the latest version it saw: the document lacks the missed batch, and the save of the
+    process that has it would then be refused as up to date."""
+    settings.REALTIME_RECHECK_SECONDS = 60  # no resync meanwhile
+    registry_b, app_b = env.second_instance()
+    one = await env.open(env.owner)
+    two = await second_peer(env, app_b)
+    room_a = next(iter(env.registry.rooms.values()))
+    room_b = next(iter(registry_b.rooms.values()))
+    original = room_b._remote
+    dropped: list[dict] = []
+
+    async def lossy(message):
+        if message.get("type") == "collab.update" and not dropped:
+            dropped.append(message)
+            return
+        await original(message)
+
+    await one.edit(lambda doc: first_object(one).__setitem__("width", 3))  # reaches B and is saved
+    await two.until(lambda: two.document["pages"][0]["objects"][0]["width"] == 3)
+    await room_a._flush_now()
+    room_b._remote = lossy
+    await one.edit(lambda doc: first_object(one).__setitem__("left", 1))  # lost on the way to B
+    await one.barrier()
+    await one.edit(lambda doc: first_object(one).__setitem__("top", 2))  # reaches B
+    await two.until(lambda: two.document["pages"][0]["objects"][0]["top"] == 2)
+    assert dropped and room_b.versions.latest > room_b.versions.contiguous
+    await room_b._flush_now()
+    await room_a._flush_now()
+    saved = await env.db(lambda: Design.objects.get(pk=env.design.pk).document)
+    first = saved["pages"][0]["objects"][0]
+    assert (first.get("width"), first.get("left"), first.get("top")) == (3, 1, 2)
+
+
 async def test_unflushed_designs_are_listed_for_maintenance(env):
     one = await env.open(env.owner)
     await one.edit(lambda doc: first_object(one).__setitem__("left", 5))
