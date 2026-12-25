@@ -186,7 +186,7 @@ def _live_document(design_id: uuid.UUID):
     stored = store.load_current(design_id)
     if stored is None:
         return None
-    doc = engine.open_doc(*stored).doc
+    doc = engine.open_doc(stored.snapshot, stored.updates).doc
     return doc, schema.read_document(doc)[0]
 
 

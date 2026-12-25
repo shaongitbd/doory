@@ -706,14 +706,15 @@ class Room:
     async def _resync(self) -> None:
         """Re-read the stored state (a layer message was lost), merge it in and relay the difference."""
         current = await db(store.load_current)(self.design_id)
-        version = await db(store.current_version)(self.design_id)
-        if current is None or version is None:
+        if current is None:
             return
         before = await crdt.run(engine.state_vector, self.doc)
-        delta, self.sv, self.size = await crdt.run(engine.resync, self.doc, current[0], current[1], before)
-        self.versions.reset(version)
+        delta, self.sv, self.size = await crdt.run(
+            engine.resync, self.doc, current.snapshot, current.updates, before
+        )
+        self.versions.reset(current.version)
         self.registry.counters["resyncs"] += 1
-        log.warning("resync design=%s version=%s", self.design_id, version)
+        log.warning("resync design=%s version=%s", self.design_id, current.version)
         if delta:
             self._send_bytes_others(None, protocol.sync_frame(protocol.SYNC_UPDATE, delta))
         self.dirty = True
