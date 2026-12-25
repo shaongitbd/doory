@@ -65,7 +65,8 @@ const Bar = memo(function Bar({ span, pxPerMs, late, selected, readOnly, loopEnd
   const Icon = SLOT_ICON[span.slot]
   const preset = presetLabel(span.slot, span.anim.preset)
   // An object that only appears or goes away has a moment, not a length: the whole bar moves it.
-  const fixed = readOnly || isInstant(span.slot, span.anim.preset)
+  const instant = isInstant(span.slot, span.anim.preset)
+  const fixed = readOnly || instant
   const looping = span.slot === 'emphasis' && span.anim.loop === true
   const ghost = looping && loopEndMs !== null && loopEndMs > span.endMs ? timeToX(loopEndMs - span.endMs, pxPerMs) : 0
   return (
@@ -79,8 +80,8 @@ const Bar = memo(function Bar({ span, pxPerMs, late, selected, readOnly, loopEnd
       role="button"
       tabIndex={0}
       aria-label={t.animation.timeline.bar(slotLabel(span.slot), preset, formatTime(span.startMs, true), formatSeconds(span.anim.durationMs))}
-      aria-keyshortcuts={readOnly ? undefined : 'ArrowLeft ArrowRight Alt+ArrowLeft Alt+ArrowRight Delete'}
-      title={readOnly ? undefined : t.animation.timeline.barKeys}
+      aria-keyshortcuts={readOnly ? undefined : instant ? 'ArrowLeft ArrowRight Delete' : 'ArrowLeft ArrowRight Alt+ArrowLeft Alt+ArrowRight Delete'}
+      title={readOnly ? undefined : instant ? t.animation.timeline.barKeysMove : t.animation.timeline.barKeys}
       style={{ left, width }}
       onPointerDown={(e) => onStart(span, (e.target as HTMLElement).dataset.edge === 'start' ? 'start' : (e.target as HTMLElement).dataset.edge === 'end' ? 'end' : 'move', e)}
       onPointerMove={onMove}
@@ -229,8 +230,9 @@ export function TimelineTracks({ lanes, sections, pageId, spans, trackWidth, len
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         const sign = e.key === 'ArrowLeft' ? -1 : 1
-        if (e.altKey) editor.animation.patch(span.slot, { durationMs: span.anim.durationMs + sign * amount }, ids, key)
-        else editor.animation.patch(span.slot, { delayMs: span.anim.delayMs + sign * amount }, ids, key)
+        if (e.altKey) {
+          if (!isInstant(span.slot, span.anim.preset)) editor.animation.patch(span.slot, { durationMs: span.anim.durationMs + sign * amount }, ids, key)
+        } else editor.animation.patch(span.slot, { delayMs: span.anim.delayMs + sign * amount }, ids, key)
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault()
         e.stopPropagation()

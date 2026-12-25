@@ -152,6 +152,7 @@
   "animation.preview.stopped": "预览已停止",
   "animation.timeline.add": "添加到时间线",
   "animation.timeline.barKeys": "方向键移动，Alt + 方向键调整长度，Delete 删除",
+  "animation.timeline.barKeysMove": "方向键移动，Delete 删除",
   "animation.timeline.close": "关闭时间线",
   "animation.timeline.collapse": "收起时间线",
   "animation.timeline.empty": "此页面还没有动画。",

@@ -126,6 +126,7 @@ export const animationStrings = {
     lane: (name: string): string => `Animations of ${name}`,
     bar: (slot: string, preset: string, start: string, length: string): string => `${slot}: ${preset}, starts at ${start}, lasts ${length}`,
     barKeys: 'Arrow keys move it, Alt and arrows change its length, Delete removes it',
+    barKeysMove: 'Arrow keys move it, Delete removes it',
     chip: (slot: string, preset: string, start: string, end: string): string => `${slot} · ${preset} · ${start} to ${end}`,
     selectObject: (name: string): string => `Select ${name}`,
     moved: (slot: string, start: string): string => `${slot} animation starts at ${start}`,

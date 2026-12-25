@@ -152,6 +152,7 @@
   "animation.preview.stopped": "Anteprima interrotta",
   "animation.timeline.add": "Aggiungi alla timeline",
   "animation.timeline.barKeys": "I tasti freccia lo spostano, Alt e le frecce ne cambiano la durata, Canc lo rimuove",
+  "animation.timeline.barKeysMove": "I tasti freccia lo spostano, Canc lo rimuove",
   "animation.timeline.close": "Chiudi la timeline",
   "animation.timeline.collapse": "Comprimi la timeline",
   "animation.timeline.empty": "Ancora nessuna animazione in questa pagina.",
