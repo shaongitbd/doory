@@ -9,6 +9,7 @@ import { safeLinkUrl } from './api/style'
 import { installBackground, buildBackground } from './objects/background'
 import { asDory } from './objects/dory'
 import { embedImages } from './export/svgEmbed'
+import { withFullCaches } from './fullCaches'
 import { type LoadContext, deserializeObjects } from './serialization'
 
 export interface RenderOptions {
@@ -133,7 +134,7 @@ export async function renderPageToCanvas(
   try {
     const frame = { width: size.width + 2 * bleed, height: size.height + 2 * bleed }
     const m = safeMultiplier(frame.width, frame.height, options.multiplier)
-    return canvas.toCanvasElement(m, { left: -bleed, top: -bleed, ...frame })
+    return withFullCaches(canvas.getObjects(), frame.width * frame.height * m * m, () => canvas.toCanvasElement(m, { left: -bleed, top: -bleed, ...frame }))
   } finally {
     canvas.dispose()
   }

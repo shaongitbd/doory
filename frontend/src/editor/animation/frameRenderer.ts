@@ -16,6 +16,7 @@ import type { DocObject, DocPage } from '@/types/document'
 import { type ClipLook, drawWithLook, lookOf } from '../clips/look'
 import { type Clip, clipPlaysAt, clipShownAt, clipTimeAt, readClip } from '../clips/model'
 import { asDory } from '../engine/objects/dory'
+import { withFullCaches } from '../engine/fullCaches'
 import { type BuiltBackground, buildBackground } from '../engine/objects/background'
 import { shapeEffectPadding } from '../engine/objects/shapeBlur'
 import { renderableObjects } from '../engine/render'
@@ -167,7 +168,9 @@ function paint(objects: readonly FabricObject[], background: BuiltBackground | n
     holder.backgroundImage = background?.object
     if (objects.length > 0) holder.add(...objects)
     // Fabric truncates the bitmap's size to whole pixels: a millionth of a pixel more keeps a rounding error from cutting one off.
-    return holder.toCanvasElement(scale, { left: rect.x, top: rect.y, width: (Math.round(rect.w * scale) + 1e-6) / scale, height: (Math.round(rect.h * scale) + 1e-6) / scale })
+    return withFullCaches(objects, rect.w * rect.h * scale * scale, () =>
+      holder.toCanvasElement(scale, { left: rect.x, top: rect.y, width: (Math.round(rect.w * scale) + 1e-6) / scale, height: (Math.round(rect.h * scale) + 1e-6) / scale }),
+    )
   } finally {
     void holder.dispose()
   }
