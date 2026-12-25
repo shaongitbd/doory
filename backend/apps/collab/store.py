@@ -65,7 +65,9 @@ def load_or_init(design_id: uuid.UUID, instance: str, build_snapshot: Callable[[
     Raises `Design.DoesNotExist` for an unknown design.
     """
     with transaction.atomic():
-        design = Design.objects.select_for_update().defer("document").get(pk=design_id)
+        # `no_key`: `append_update` holds the state row when its new row's foreign key asks for a share of the
+        # design row. A full lock here would make the two wait for each other.
+        design = Design.objects.select_for_update(no_key=True).defer("document").get(pk=design_id)
         state = YState.objects.select_for_update().filter(design_id=design_id).first()
         usable = state is not None and (
             state.base_revision == design.revision or not _reset_allowed(design_id, instance)
@@ -99,7 +101,7 @@ def load_or_init(design_id: uuid.UUID, instance: str, build_snapshot: Callable[[
 def reset_state(design_id: uuid.UUID, build_snapshot: Callable[[dict], bytes]) -> None:
     """Throw the stored Y state away and rebuild it from `Design.document` (the state could not be read)."""
     with transaction.atomic():
-        design = Design.objects.select_for_update().get(pk=design_id)
+        design = Design.objects.select_for_update(no_key=True).get(pk=design_id)
         snapshot = build_snapshot(design.document)
         YUpdate.objects.filter(design_id=design_id).delete()
         YState.objects.update_or_create(
@@ -173,8 +175,9 @@ def flush_document(
     """Write `document` (already validated) to the design when it is newer than what was saved."""
     with transaction.atomic():
         # The design row first, then the state row, as `load_or_init` does; the reverse order can deadlock.
+        # `no_key` as there: storing an edit holds the state row while its foreign key locks the design row.
         design = (
-            Design.objects.select_for_update()
+            Design.objects.select_for_update(no_key=True)
             .defer("document")
             .filter(pk=design_id, trashed_at__isnull=True)
             .first()
