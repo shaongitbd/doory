@@ -75,7 +75,7 @@ describe('every enter / exit preset', () => {
           it(`enter: hidden at its start, at rest at its end (${direction ?? 'no direction'}, ${easing})`, () => {
             const o = rect({ enter: anim(preset.id, { direction, easing }) })
             expect(invisible(sampleObject(o, 0, PAGE), o)).toBe(true)
-            expect(invisible(sampleObject(o, 500, PAGE), o)).toBe(true)
+            expect(invisible(sampleObject(o, 500, PAGE), o)).toBe(preset.instant !== true)
             for (let t = 500; t <= 1500; t += 50) expectSane(sampleObject(o, t, PAGE))
             expect(sampleObject(o, 1500, PAGE)).toBe(REST)
             expect(sampleObject(o, 99999, PAGE)).toBe(REST)

@@ -1,4 +1,4 @@
-import { FabricImage, type FabricObject } from 'fabric'
+import { ActiveSelection, FabricImage, type FabricObject } from 'fabric'
 import { createBlankDocument } from '@/lib/document'
 import { createMemoryAdapter } from '../dev/memoryAdapter'
 import { installImageStub } from '../test/imageStub'
@@ -222,8 +222,13 @@ describe('crop session', () => {
     pan(2000)
     expect(img.cropX).toBeCloseTo(0)
     expect(frame.getCenterPoint().x).toBeCloseTo(at.x)
-    canvas.fire('object:modified', { target: ghost } as never)
-    await vi.waitFor(() => expect(canvas.getActiveObject()).toBe(frame))
+    // Releasing gives the frame its handles back, after a drag, a plain click or a Shift-click on the dimmed part.
+    for (const picked of [ghost, new ActiveSelection([frame, ghost], { canvas })]) {
+      canvas.setActiveObject(picked)
+      canvas.fire('mouse:up', {} as never)
+      await vi.waitFor(() => expect(canvas.getActiveObject()).toBe(frame))
+    }
+    expect(engine.crop.active).toBe(true)
     engine.dispose()
   })
 

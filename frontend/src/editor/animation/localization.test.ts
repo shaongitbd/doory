@@ -16,7 +16,7 @@ const germanTransitions: Record<string, string> = {
 }
 
 const germanInOut: Record<string, string> = {
-  fade: 'Einblenden', rise: 'Von unten einblenden', drop: 'Von oben einblenden', pop: 'Aufpoppen', scale: 'Wachsen',
+  appear: 'Erscheinen', fade: 'Einblenden', rise: 'Von unten einblenden', drop: 'Von oben einblenden', pop: 'Aufpoppen', scale: 'Wachsen',
   zoom: 'Zoom', blur: 'Weichzeichnen', focus: 'Fokussieren', slide: 'Gleiten', drift: 'Driften',
   bounce: 'Hüpfen', roll: 'Rollen', whip: 'Heranschnellen', tumble: 'Purzeln', wipe: 'Wischen',
   curtain: 'Vorhang', iris: 'Irisblende', unfold: 'Entfalten', typewriter: 'Schreibmaschine', baseline: 'Grundlinie',

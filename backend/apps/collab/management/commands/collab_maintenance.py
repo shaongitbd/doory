@@ -42,14 +42,13 @@ class Command(BaseCommand):
 
     def save(self, design_id) -> str:
         current = store.load_current(design_id)
-        version = store.current_version(design_id)
-        if current is None or version is None:
+        if current is None:
             return "skipped"
         pool = crdt.executor(crdt.READ)
-        state = pool.submit(engine.merge_state, *current).result()
+        state = pool.submit(engine.merge_state, current.snapshot, current.updates).result()
         conversion = pool.submit(engine.convert, state).result()
         if conversion.document is None:
             self.stderr.write(f"design {design_id}: not saved ({conversion.problem})")
             return "failed"
-        result = store.flush_document(design_id, conversion.document, version, None)
+        result = store.flush_document(design_id, conversion.document, current.version, None)
         return "saved" if result.saved else "skipped"

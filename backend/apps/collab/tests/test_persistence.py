@@ -16,6 +16,7 @@ from apps.collab.schema import KEY_OBJECT_ORDER, KEY_OBJECTS, ROOT_META, new_doc
 from apps.designs.models import Design, DesignVersion
 
 from .peer import settle
+from .test_multi_process import second_peer
 from .test_sync import add_object, first_object, page_map
 
 pytestmark = pytest.mark.django_db
@@ -385,6 +386,54 @@ def test_storing_an_edit_never_deadlocks_with_a_flush_or_an_opening_room(design,
         assert store.load_or_init(design.pk, "test", lambda document: b"").version == 1
     edit.join(10)
     assert not failures
+
+
+async def test_the_state_read_carries_the_version_of_the_rows_it_returned(env):
+    one = await env.open(env.owner)
+    await one.edit(lambda doc: first_object(one).__setitem__("left", 1))
+    await one.barrier()
+    current = await env.db(store.load_current, env.design.pk)
+    await one.edit(lambda doc: first_object(one).__setitem__("left", 2))
+    await one.barrier()
+    assert current.version == len(current.updates)
+    assert await env.db(store.current_version, env.design.pk) > current.version
+
+
+async def test_a_batch_stored_during_a_resync_is_fetched_by_the_next_one(env, settings, monkeypatch):
+    """Another process can store a batch right after a resync read the rows. The room must count itself at
+    the version it read, not at the one stored meanwhile, or that batch passes for applied and is never
+    fetched: with its layer message lost too, the room's clients would never see it."""
+    settings.REALTIME_RECHECK_SECONDS = 0.1
+    registry_b, app_b = env.second_instance()
+    one = await env.open(env.owner)
+    two = await second_peer(env, app_b)
+    room_b = next(iter(registry_b.rooms.values()))
+    original = room_b._remote
+
+    async def lossy(message):
+        if message.get("type") != "collab.update":  # every update is lost: only the store can heal B
+            await original(message)
+
+    room_b._remote = lossy
+    read = store.load_current
+    stored_meanwhile: list[bytes] = []
+
+    def read_then_store_meanwhile(design_id):
+        current = read(design_id)
+        if current is not None and not stored_meanwhile:
+            opened = engine.open_doc(current.snapshot, current.updates)
+            before = opened.doc.get_state()
+            with opened.doc.transaction():
+                first_object(opened)["left"] = 4321
+            delta = opened.doc.get_update(before)
+            store.append_update(design_id, delta, None)
+            stored_meanwhile.append(delta)
+        return current
+
+    monkeypatch.setattr(store, "load_current", read_then_store_meanwhile)
+    await one.edit(lambda doc: first_object(one).__setitem__("left", 909))
+    await two.until(lambda: two.document["pages"][0]["objects"][0]["left"] == 4321, timeout=8)
+    assert stored_meanwhile and registry_b.counters["resyncs"] >= 2
 
 
 async def test_unflushed_designs_are_listed_for_maintenance(env):

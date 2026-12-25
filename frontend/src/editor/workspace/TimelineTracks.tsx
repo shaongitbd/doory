@@ -11,6 +11,7 @@ import { useEditor } from '../context'
 import { type AnimSpan, TIME_STEP_MS } from '../animation/model'
 import type { TimelineSection } from '../animation/sections'
 import { playbackOf, usePlaybackValue } from '../animation/playback'
+import { isInstant } from '../animation/ops'
 import { objectName, presetLabel, slotLabel } from '../animation/labels'
 import {
   type BarDrag,
@@ -63,6 +64,8 @@ const Bar = memo(function Bar({ span, pxPerMs, late, selected, readOnly, loopEnd
   const width = Math.max(MIN_BAR_PX, timeToX(span.anim.durationMs, pxPerMs))
   const Icon = SLOT_ICON[span.slot]
   const preset = presetLabel(span.slot, span.anim.preset)
+  // An object that only appears or goes away has a moment, not a length: the whole bar moves it.
+  const fixed = readOnly || isInstant(span.slot, span.anim.preset)
   const looping = span.slot === 'emphasis' && span.anim.loop === true
   const ghost = looping && loopEndMs !== null && loopEndMs > span.endMs ? timeToX(loopEndMs - span.endMs, pxPerMs) : 0
   return (
@@ -85,12 +88,12 @@ const Bar = memo(function Bar({ span, pxPerMs, late, selected, readOnly, loopEnd
       onPointerCancel={onEnd}
       onKeyDown={(e) => onKey(span, e)}
     >
-      {readOnly ? null : <span className={styles.handle} data-edge="start" aria-hidden="true" />}
+      {fixed ? null : <span className={styles.handle} data-edge="start" aria-hidden="true" />}
       <span className={styles.barText}>
         <Icon size={12} aria-hidden="true" />
         <span>{preset}</span>
       </span>
-      {readOnly ? null : <span className={`${styles.handle} ${styles.handleEnd}`} data-edge="end" aria-hidden="true" />}
+      {fixed ? null : <span className={`${styles.handle} ${styles.handleEnd}`} data-edge="end" aria-hidden="true" />}
       {ghost > 0 ? <span className={styles.ghost} style={{ width: ghost }} aria-hidden="true" /> : null}
     </div>
   )
