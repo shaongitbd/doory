@@ -219,7 +219,25 @@ export class PageCanvas {
     Object.assign(this.overlayEl.style, { position: 'absolute', left: '0', top: '0', pointerEvents: 'none' })
     wrapper.appendChild(this.overlayEl)
     applyThemeToCanvas(this.canvas, host.theme)
+    // Before Fabric looks at the touch: it lets the page scroll under every object that is not selected yet.
+    const touched = (e: TouchEvent): void => {
+      this.canvas.allowTouchScrolling = e.touches.length > 1 || !this.movesByTouch(e)
+    }
+    wrapper.addEventListener('touchstart', touched, { capture: true, passive: true })
+    this.cleanups.push(() => wrapper.removeEventListener('touchstart', touched, { capture: true }))
     this.bind()
+  }
+
+  /**
+   * Whether a finger put down here moves an object instead of scrolling. A locked object stays where it is, and one that
+   * covers the page scrolls until it is selected: else there would be no place left to scroll from.
+   */
+  private movesByTouch(e: TouchEvent): boolean {
+    const { target } = this.canvas.findTarget(e)
+    if (!target || !target.selectable || (target.lockMovementX && target.lockMovementY)) return false
+    if (target === this.canvas.getActiveObject()) return true
+    const box = target.getBoundingRect()
+    return box.left > 0 || box.top > 0 || box.left + box.width < this.size.width || box.top + box.height < this.size.height
   }
 
   /* ------------------------------------------------------------------ layout */
