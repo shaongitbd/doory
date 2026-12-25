@@ -293,6 +293,24 @@ describe('Download dialog: making a video', () => {
     engine.dispose()
   })
 
+  it('closes after a finished file in a browser whose scrollIntoView returns a promise', async () => {
+    const scroll = vi.fn(() => Promise.resolve())
+    Element.prototype.scrollIntoView = scroll as unknown as typeof Element.prototype.scrollIntoView
+    try {
+      finish()
+      const { engine, view } = setup()
+      await pick(/^MP4/)
+      await section()
+      await userEvent.click(screen.getByRole('button', { name: t.video.makeVideo }))
+      await screen.findByTestId('video-result')
+      expect(scroll).toHaveBeenCalled()
+      expect(() => view.unmount()).not.toThrow()
+      engine.dispose()
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+    }
+  })
+
   it('previews a GIF as a picture', async () => {
     mocked.mockResolvedValue(result({ format: 'gif', mime: 'image/gif', filename: 'My-Deck.gif', video: 'GIF' }))
     const { engine } = setup()
