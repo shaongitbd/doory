@@ -106,7 +106,9 @@ export interface InOutPreset {
    * 1 = every unit appears in a hard step in its turn. Default 0.7.
    */
   stagger?: number
-  /** Hidden (`p = 0`) to resting (`p = 1`). Must return nothing visible at 0 and no change at 1. */
+  /** No effect: the object is simply there from the start of an enter, and gone at the end of an exit. Its length and look have no settings. */
+  instant?: boolean
+  /** Hidden (`p = 0`) to resting (`p = 1`). Unless the preset is `instant`, it must return nothing visible at 0 and no change at 1. */
   effect: EffectFn
 }
 

@@ -3,12 +3,13 @@
  * repeat, speed, the playhead's time), the page's own time and a warning when animations outlast it. On a narrow screen
  * the axis becomes a list. The playhead and the preview over the page are one thing (`animation/playback.ts`).
  */
-import { ChevronDown, ChevronUp, Film, Pause, Play, Repeat, SkipBack, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronDown, ChevronUp, Film, Pause, Play, Plus, Repeat, SkipBack, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useEditor, useEditorState, useEditorStateShallow } from '../context'
 import { playbackOf, SPEEDS, usePlaybackValue } from '../animation/playback'
 import { LABEL_WIDTH, MAX_ZOOM, fittingDurationSec, formatSeconds, formatTime, lanesOf, overrunOf, pageMarkerMs, previewLengthMs } from '../animation/timelineMath'
 import { pageSpans } from '../animation/model'
+import { hasSlot } from '../animation/ops'
 import { timelineSections } from '../animation/sections'
 import { DurationChip } from '../presenter/DurationChip'
 import { useElementSize } from '../presenter/useElementSize'
@@ -59,6 +60,7 @@ function Timeline() {
   const marker = useMemo(() => pageMarkerMs(page), [page])
   const overrun = useMemo(() => overrunOf(page), [page])
   const selected = useMemo(() => new Set(selectedIds), [selectedIds])
+  const canAdd = page.objects.some((o) => selected.has(o.id) && !hasSlot(o.animation, 'enter') && !hasSlot(o.animation, 'exit'))
   const compact = size.width > 0 && size.width < COMPACT_BELOW
   const empty = lanes.length === 0 && !sections.some((s) => s.hasContent?.(page, editor))
 
@@ -108,6 +110,11 @@ function Timeline() {
               ))}
             </Select>
           </label>
+        )}
+        {readOnly ? null : (
+          <Button size="sm" variant="soft" icon={<Plus size={14} aria-hidden="true" />} disabled={!canAdd} onClick={() => editor.animation.addToTimeline(playback.state.timeMs)} data-testid="tl-add">
+            {t.animation.timeline.add}
+          </Button>
         )}
         <span className={styles.spacer} />
         {overrun && !readOnly ? (
