@@ -109,7 +109,15 @@ describe('Timeline', () => {
     await userEvent.click(add)
     expect(screen.getByTestId('tl-bar-plain-enter')).toHaveAccessibleName(COPY.bar('Enter', 'Appear', '0:00.0', '0.1 s'))
     expect(screen.getByTestId('tl-bar-plain-exit')).toHaveAccessibleName(COPY.bar('Exit', 'Appear', '0:02.9', '0.1 s'))
-    expect(screen.getByTestId('tl-bar-plain-exit').querySelector('[data-edge]')).toBeNull()
+    const exit = screen.getByTestId('tl-bar-plain-exit')
+    expect(exit.querySelector('[data-edge]')).toBeNull()
+    // By keyboard too: Alt and an arrow would change a length, and it has none.
+    expect(exit).toHaveAttribute('title', COPY.barKeysMove)
+    act(() => exit.focus())
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}')
+    expect(exit).toHaveAccessibleName(COPY.bar('Exit', 'Appear', '0:02.9', '0.1 s'))
+    await userEvent.keyboard('{ArrowRight}')
+    expect(exit).toHaveAccessibleName(COPY.bar('Exit', 'Appear', '0:03.0', '0.1 s'))
     expect(add).toBeDisabled()
   })
 

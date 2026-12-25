@@ -152,6 +152,7 @@
   "animation.preview.stopped": "Vorschau gestoppt",
   "animation.timeline.add": "Zur Zeitleiste hinzufügen",
   "animation.timeline.barKeys": "Pfeiltasten verschieben, Alt und Pfeiltasten ändern die Länge, Entf entfernt",
+  "animation.timeline.barKeysMove": "Pfeiltasten verschieben, Entf entfernt",
   "animation.timeline.close": "Zeitleiste schließen",
   "animation.timeline.collapse": "Zeitleiste einklappen",
   "animation.timeline.empty": "Diese Seite hat noch keine Animationen.",
