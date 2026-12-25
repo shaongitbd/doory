@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import threading
+import time
 
 import pytest
+from django.db import connection, transaction
 from pycrdt import Map
 
 from apps.collab import engine, store
@@ -318,6 +321,71 @@ async def test_a_stale_flush_never_overwrites_a_newer_one(env):
     first = await env.db(store.flush_document, env.design.pk, document, version, None)
     again = await env.db(store.flush_document, env.design.pk, document, version, None)
     assert first.saved is True and again.saved is False and again.reason == "up_to_date"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_flush_and_an_opening_room_take_the_rows_in_the_same_order(design):
+    """`load_or_init` locks the design row, then the state row. Had a flush taken them the other way round,
+    a save on one process and a room opening on another could each hold one row and wait for the other,
+    and PostgreSQL would abort one of them. SQLite has no row locks, so there the test proves nothing."""
+    if connection.vendor != "postgresql":
+        pytest.skip("row locks only exist on PostgreSQL")
+    YState.objects.create(design=design, snapshot=b"", version=1, base_revision=design.revision)
+    holding = threading.Event()
+    failures: list[Exception] = []
+
+    def opening_room() -> None:
+        try:
+            with transaction.atomic():
+                Design.objects.select_for_update().get(pk=design.pk)
+                holding.set()
+                time.sleep(0.5)  # long enough for the flush to be waiting on the design row
+                YState.objects.select_for_update().get(design_id=design.pk)
+        except Exception as error:  # reported through the assertion below
+            failures.append(error)
+        finally:
+            connection.close()
+
+    other = threading.Thread(target=opening_room)
+    other.start()
+    assert holding.wait(5)
+    result = store.flush_document(design.pk, design.document, 1, None)
+    other.join(10)
+    assert not failures and result.saved is True
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("other", ["flush", "open"])
+def test_storing_an_edit_never_deadlocks_with_a_flush_or_an_opening_room(design, other):
+    """`append_update` holds the state row, and at its commit the foreign key of the new row takes a share of
+    the design row. A flush or an opening room that locked the whole design row first would wait for it."""
+    if connection.vendor != "postgresql":
+        pytest.skip("row locks only exist on PostgreSQL")
+    YState.objects.create(design=design, snapshot=b"", version=1, base_revision=design.revision)
+    holding = threading.Event()
+    failures: list[Exception] = []
+
+    def storing_an_edit() -> None:
+        try:
+            with transaction.atomic():
+                YState.objects.select_for_update().get(design_id=design.pk)
+                holding.set()
+                time.sleep(0.5)  # long enough for the other side to be waiting on the state row
+                YUpdate.objects.create(design_id=design.pk, version=2, data=b"")
+        except Exception as error:  # reported through the assertion below
+            failures.append(error)
+        finally:
+            connection.close()
+
+    edit = threading.Thread(target=storing_an_edit)
+    edit.start()
+    assert holding.wait(5)
+    if other == "flush":
+        assert store.flush_document(design.pk, design.document, 1, None).saved is True
+    else:
+        assert store.load_or_init(design.pk, "test", lambda document: b"").version == 1
+    edit.join(10)
+    assert not failures
 
 
 async def test_the_state_read_carries_the_version_of_the_rows_it_returned(env):
