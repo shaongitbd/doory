@@ -37,7 +37,7 @@ on the Doory service; add it there and redeploy.
 - **Custom domain:** after adding it in the service's settings, set `SITE_URL` to `https://` and the domain, and put
   the domain in `DJANGO_ALLOWED_HOSTS` (keep `healthcheck.railway.app`).
 - **Version:** the image is built from the published release images. To run another release, set the variable
-  `DOORY_VERSION` (for example `0.4.1`) on the Doory service and redeploy.
+  `DOORY_VERSION` (for example `0.4.2`) on the Doory service and redeploy.
 - **One replica:** the volume belongs to one container, and live editing runs one worker. That is enough for a team;
   for more, see [realtime.md](realtime.md).
 - **MCP server:** set `MCP_ENABLED=true`; it is then served at `/mcp` like in the Docker setup ([mcp.md](mcp.md)).

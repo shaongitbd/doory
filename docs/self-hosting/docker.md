@@ -40,23 +40,23 @@ Instead of building, you can pull the published images (amd64 and arm64):
 - `ghcr.io/shaongitbd/doory` (from 0.4.0): all of it in one container, nginx on port 8080, for hosts that run a single
   image with an outside PostgreSQL and one volume at `/app/media` ([railway.md](railway.md) describes it).
 
-Tags are a version (for example `0.4.1`; the list is on the
+Tags are a version (for example `0.4.2`; the list is on the
 [releases page](https://github.com/shaongitbd/doory/releases)), `latest`, and `sha-<commit>`. Pin a version. To use them, put
 this in a `docker-compose.override.yml` next to `docker-compose.yml`:
 
 ```yaml
 services:
   api:
-    image: ghcr.io/shaongitbd/doory-backend:0.4.1
+    image: ghcr.io/shaongitbd/doory-backend:0.4.2
     pull_policy: always
   realtime:
-    image: ghcr.io/shaongitbd/doory-backend:0.4.1
+    image: ghcr.io/shaongitbd/doory-backend:0.4.2
     pull_policy: always
   mcp:
-    image: ghcr.io/shaongitbd/doory-backend:0.4.1
+    image: ghcr.io/shaongitbd/doory-backend:0.4.2
     pull_policy: always
   web:
-    image: ghcr.io/shaongitbd/doory-frontend:0.4.1
+    image: ghcr.io/shaongitbd/doory-frontend:0.4.2
     pull_policy: always
 ```
 
