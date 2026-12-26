@@ -131,7 +131,11 @@ class Item:
 
 
 class VersionTracker:
-    """Which update batches this replica applied: `contiguous` is the highest v with 1..v all applied."""
+    """Which update batches this replica applied: `contiguous` is the highest v with 1..v all applied.
+
+    A save claims `contiguous`, not `latest`: a batch applied beyond a gap says nothing about the ones in the
+    gap, and a save recorded under its version would make the save of a process that has them look stale.
+    """
 
     def __init__(self, loaded: int) -> None:
         self.contiguous = loaded
@@ -746,7 +750,7 @@ class Room:
         if self._flush_task is not None and not self._flush_task.done():
             return
         state = await crdt.run(engine.full_state, self.doc)
-        version, editor = self.versions.latest, self.last_editor_id
+        version, editor = self.versions.contiguous, self.last_editor_id
         self.dirty = False
         self._flush_task = asyncio.create_task(self._flush(state, version, editor))
 
@@ -818,7 +822,7 @@ class Room:
             if flush and self.dirty:
                 try:
                     state = await crdt.run(engine.full_state, self.doc)
-                    await self._flush(state, self.versions.latest, self.last_editor_id)
+                    await self._flush(state, self.versions.contiguous, self.last_editor_id)
                 except Exception:
                     log.exception("final flush failed design=%s", self.design_id)
             if flush and self.rows_since_compact:
