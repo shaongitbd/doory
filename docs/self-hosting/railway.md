@@ -40,6 +40,8 @@ on the Doory service; add it there and redeploy.
   `DOORY_VERSION` (for example `0.4.2`) on the Doory service and redeploy.
 - **One replica:** the volume belongs to one container, and live editing runs one worker. That is enough for a team;
   for more, see [realtime.md](realtime.md).
+- **Shared cache:** the image sets `CACHE_URL=dbcache://doory_cache`, so its servers share one cache in the database.
+  Set `CACHE_URL` on the service only to use another one, such as Redis ([configuration.md](configuration.md)).
 - **MCP server:** set `MCP_ENABLED=true`; it is then served at `/mcp` like in the Docker setup ([mcp.md](mcp.md)).
 - **Private instance:** set `SIGNUP_ENABLED=false` and `GUEST_ACCESS_ENABLED=false` so people sign in before they see
   anything and only admins add accounts ([configuration.md](configuration.md#who-may-use-the-site)).

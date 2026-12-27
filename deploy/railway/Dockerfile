@@ -59,8 +59,10 @@ COPY --chmod=a+rx deploy/railway/start.sh /app/railway-start.sh
 # doory user makes its own at start.
 RUN mkdir -p /tmp/nginx && nginx -t -c /etc/nginx/doory.conf && rm -rf /tmp/nginx
 
-# Two API workers keep the four servers within 1 GB of memory (Railway's trial limit).
+# Two API workers keep the four servers within 1 GB of memory (Railway's trial limit). They and the other servers share
+# one cache, in the database as in docker-compose.yml, so that rate limits and the sign-in lockout count across them.
 ENV WEB_CONCURRENCY=2 \
+    CACHE_URL=dbcache://doory_cache \
     VIDEO_ENABLED=${INSTALL_FFMPEG}
 EXPOSE 8080
 # Starts as root only to hand the volume (mounted root-owned) to the doory user, then drops to it.
