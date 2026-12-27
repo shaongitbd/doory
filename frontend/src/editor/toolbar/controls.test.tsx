@@ -59,6 +59,18 @@ describe('Stepper (font size, 8-200)', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it('cancels an out-of-range draft on Escape instead of clamping it on blur', async () => {
+    const { input, onChange } = setup(70)
+    await typeInto(input, '9999')
+    onChange.mockClear()
+    await userEvent.keyboard('{Escape}')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(input).toHaveValue(70)
+    expect(input).not.toHaveAttribute('aria-invalid')
+    await typeInto(input, '48')
+    expect(onChange).toHaveBeenLastCalledWith(48, 'typing')
+  })
+
   it('stops the − and + buttons at the ends and the arrow keys never leave the range', async () => {
     const low = setup(8)
     expect(screen.getByRole('button', { name: 'Decrease size' })).toBeDisabled()
