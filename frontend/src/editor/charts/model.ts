@@ -89,9 +89,9 @@ export function canPlot(kind: ChartKind, rows: readonly ChartRow[]): boolean {
 
 /** Empty and partially typed values stay in the editor until they are a complete number. */
 export function parseChartValue(text: string): number | null {
-  const trimmed = text.trim()
-  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) return null
-  const value = Number(trimmed)
+  const normalized = text.trim().replace(',', '.')
+  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized)) return null
+  const value = Number(normalized)
   return Number.isFinite(value) ? value : null
 }
 
