@@ -17,6 +17,8 @@ const outside = (raw: string, limit: Limit): boolean => {
 /** `−  36  +` with an inverted number box. The range is the field's tooltip; a value outside it is clamped when committed. */
 export function Stepper({ label, value, limit, onChange, testId }: { label: string; value: number; limit: Limit; onChange: (value: number, key?: string) => void; testId: string }) {
   const [draft, setDraft] = useState<string | null>(null)
+  /** Escape throws the typed text away: the blur that follows must not commit it (as in NumberField). */
+  const cancelled = useRef(false)
   const { min, max, step } = limit
   const clamp = (n: number): number => clampTo(limit, Math.round(n))
   const commit = (raw: string): void => {
@@ -46,13 +48,19 @@ export function Stepper({ label, value, limit, onChange, testId }: { label: stri
           const n = Number(e.target.value)
           if (e.target.value.trim() !== '' && Number.isFinite(n) && n >= min && n <= max) onChange(Math.round(n), 'typing')
         }}
-        onBlur={(e) => commit(e.target.value)}
+        onBlur={(e) => {
+          if (cancelled.current) {
+            cancelled.current = false
+            setDraft(null)
+          } else commit(e.target.value)
+        }}
         onFocus={(e) => e.currentTarget.select()}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
             commit(e.currentTarget.value)
             e.currentTarget.blur()
           } else if (e.key === 'Escape') {
+            cancelled.current = true
             setDraft(null)
             e.currentTarget.blur()
           } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
