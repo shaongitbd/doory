@@ -7,6 +7,14 @@ export function safeGetItem(key: string): string | null {
   }
 }
 
+export function safeKeys(): string[] {
+  try {
+    return Object.keys(window.localStorage)
+  } catch {
+    return []
+  }
+}
+
 export function safeSetItem(key: string, value: string): boolean {
   try {
     window.localStorage.setItem(key, value)

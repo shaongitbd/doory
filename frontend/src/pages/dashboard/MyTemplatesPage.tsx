@@ -5,6 +5,8 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { MyTemplateCard } from '@/features/templates/MyTemplateCard'
 import { useMyTemplateDesign } from '@/features/templates/useMyTemplateDesign'
 import { useMyTemplates } from '@/features/templates/useMyTemplates'
+import { collectLocalAssetIds } from '@/lib/document'
+import { localRepository } from '@/lib/local'
 import { myTemplatesOwner, removeMyTemplate, type MyTemplate } from '@/lib/myTemplates'
 import { usePageTitle } from '@/lib/usePageTitle'
 import { ConfirmDialog, EmptyState } from '@/ui'
@@ -22,7 +24,9 @@ export default function MyTemplatesPage() {
 
   function deleteTemplate() {
     if (!pendingDelete) return
-    removeMyTemplate(owner, pendingDelete.id)
+    if (removeMyTemplate(owner, pendingDelete.id)) {
+      void localRepository.deleteAssetsIfUnused(collectLocalAssetIds(pendingDelete.document)).catch(() => undefined)
+    }
     setPendingDelete(null)
   }
 

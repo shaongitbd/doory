@@ -1,7 +1,7 @@
 import { msg } from '@/i18n/catalog'
 import type { DocObject, DoryDocument } from '@/types/document'
 import { newId } from './document'
-import { safeGetItem, safeSetItem } from './storage'
+import { safeGetItem, safeKeys, safeSetItem } from './storage'
 
 /** Personal templates live in this browser only, kept apart per account (or per guest). */
 const KEY_PREFIX = 'doory:my-templates:v1'
@@ -42,6 +42,13 @@ export function myTemplatesKey(owner: string): string {
 /** The stored list for an owner; a corrupted or missing value reads as "no templates". */
 export function readMyTemplates(owner: string): MyTemplate[] {
   return parseMyTemplates(safeGetItem(myTemplatesKey(owner)))
+}
+
+/** The templates of every owner in this browser: their `idb://` files come from one shared store. */
+export function readAllMyTemplates(): MyTemplate[] {
+  return safeKeys()
+    .filter((key) => key.startsWith(myTemplatesKey('')))
+    .flatMap((key) => parseMyTemplates(safeGetItem(key)))
 }
 
 /** Parses a raw localStorage value; exported so the hook can memoise on the raw string. */

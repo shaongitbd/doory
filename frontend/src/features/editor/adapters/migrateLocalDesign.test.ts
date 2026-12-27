@@ -1,6 +1,7 @@
 import { createBlankDocument } from '@/lib/document'
 import { LocalRepository, createMemoryStore } from '@/lib/local'
 import { resetClientState } from '@/lib/api'
+import { saveMyTemplate } from '@/lib/myTemplates'
 import { captureFetch, type CapturedRequest } from '@/test/utils'
 import type { SaveInput } from '@/types/adapter'
 import { MigrationError } from './errors'
@@ -127,6 +128,22 @@ describe('migrateLocalDesign: success', () => {
     const assetDone = progress.mock.calls.filter(([p]) => p.phase === 'assets').map(([p]) => p.done)
     expect(assetDone).toEqual([...assetDone].sort((a, b) => a - b))
     expect(assetDone.at(-1)).toBe(2)
+  })
+
+  it('keeps the images a personal template still uses', async () => {
+    window.localStorage.clear()
+    const { repo, snapshot, assetIds } = await createWorld(2)
+    const document = createBlankDocument(100, 100)
+    document.pages[0].objects = [{ id: 'o1', type: 'image', src: `idb://${assetIds[0]}` }]
+    expect(saveMyTemplate('guest', { title: 'Logo', document }).ok).toBe(true)
+    fakeApi()
+
+    await migrateLocalDesign('local-1', snapshot, { repository: repo, ...fast })
+
+    expect(await repo.getDesign('local-1')).toBeNull()
+    expect(await repo.getAsset(assetIds[0])).not.toBeNull()
+    expect(await repo.getAsset(assetIds[1])).toBeNull()
+    window.localStorage.clear()
   })
 
   it('works for designs without images', async () => {

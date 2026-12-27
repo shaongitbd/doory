@@ -1,4 +1,5 @@
 import { collectLocalAssetIds, newId } from '@/lib/document'
+import { readAllMyTemplates } from '@/lib/myTemplates'
 import { safeGetItem, safeSetItem } from '@/lib/storage'
 import type { DoryDocument } from '@/types/document'
 import { createIndexedDbStore, createMemoryStore, mapStorageError, openDatabase, type LocalStore } from './store'
@@ -123,7 +124,7 @@ export class LocalRepository {
     return design
   }
 
-  /** Deletes the design and any uploaded image that no other local design still uses. */
+  /** Deletes the design and any uploaded image that no other local design or personal template still uses. */
   async deleteDesign(id: string): Promise<void> {
     const store = await this.store()
     const design = await store.getDesign(id)
@@ -131,12 +132,12 @@ export class LocalRepository {
     if (design) await this.deleteAssetsIfUnused(collectLocalAssetIds(design.document))
   }
 
-  /** Removes the given assets unless a remaining local design still references them. */
+  /** Removes the given assets unless a remaining local design or a personal template still references them. */
   async deleteAssetsIfUnused(assetIds: readonly string[]): Promise<void> {
     if (assetIds.length === 0) return
     const store = await this.store()
     const stillUsed = new Set<string>()
-    for (const other of await store.listDesigns()) collectLocalAssetIds(other.document).forEach((assetId) => stillUsed.add(assetId))
+    for (const other of [...(await store.listDesigns()), ...readAllMyTemplates()]) collectLocalAssetIds(other.document).forEach((assetId) => stillUsed.add(assetId))
     await Promise.all(assetIds.filter((assetId) => !stillUsed.has(assetId.toLowerCase())).map((assetId) => this.deleteAsset(assetId)))
   }
 

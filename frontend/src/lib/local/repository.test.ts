@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { Blob as NodeBlob } from 'node:buffer'
 import { IDBFactory } from 'fake-indexeddb'
 import { createBlankDocument } from '@/lib/document'
+import { removeMyTemplate, saveMyTemplate } from '@/lib/myTemplates'
 import { LocalRepository, openBrowserStore } from './repository'
 import { LocalStorageError, LocalStorageFullError } from './types'
 import { createMemoryStore, type LocalStore } from './store'
@@ -100,6 +101,22 @@ describe('LocalRepository assets', () => {
     expect(await repo.getAsset(ASSET_B)).not.toBeNull()
     await repo.deleteDesign('d2')
     expect(await repo.getAsset(ASSET_B)).toBeNull()
+  })
+
+  it.each(['guest', 'user:u1'])('deleting a design keeps the assets a personal template still uses (%s)', async (owner) => {
+    window.localStorage.clear()
+    const repo = freshRepository()
+    for (const id of [ASSET_A, ASSET_B]) await repo.putAsset({ id, blob: blob([id]), name: id, width: 1, height: 1 })
+    await repo.saveDesign({ id: 'd1', title: 'one', document: docWithImages(ASSET_A, ASSET_B) })
+    const saved = saveMyTemplate(owner, { title: 'mine', document: docWithImages(ASSET_A) })
+    if (!saved.ok) throw new Error('expected the template to be saved')
+    await repo.deleteDesign('d1')
+    expect(await repo.getAsset(ASSET_A)).not.toBeNull()
+    expect(await repo.getAsset(ASSET_B)).toBeNull()
+
+    removeMyTemplate(owner, saved.template.id)
+    await repo.deleteAssetsIfUnused([ASSET_A])
+    expect(await repo.getAsset(ASSET_A)).toBeNull()
   })
 })
 
