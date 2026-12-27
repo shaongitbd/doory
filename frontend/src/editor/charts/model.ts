@@ -89,7 +89,8 @@ export function canPlot(kind: ChartKind, rows: readonly ChartRow[]): boolean {
 
 /** Empty and partially typed values stay in the editor until they are a complete number. */
 export function parseChartValue(text: string): number | null {
-  const trimmed = text.trim()
+  // A decimal comma reads the same as a point, as in NumberField; text with both separators stays invalid.
+  const trimmed = text.trim().replace(',', '.')
   if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) return null
   const value = Number(trimmed)
   return Number.isFinite(value) ? value : null

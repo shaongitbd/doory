@@ -58,4 +58,11 @@ describe('editable chart data', () => {
     expect(parseChartValue('2e3')).toBe(2000)
     for (const text of ['', ' ', '-', '.', '3e', '1e999', '0xf', '3x', 'NaN']) expect(parseChartValue(text)).toBeNull()
   })
+
+  it('reads a decimal comma like a decimal point, but not both separators at once', () => {
+    expect(parseChartValue('12,5')).toBe(12.5)
+    expect(parseChartValue('-,75')).toBe(-0.75)
+    expect(parseChartValue('1,5e3')).toBe(1500)
+    for (const text of [',', '1,234.5', '1.234,5', '1,2,3']) expect(parseChartValue(text)).toBeNull()
+  })
 })
