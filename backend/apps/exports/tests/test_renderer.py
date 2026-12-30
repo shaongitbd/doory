@@ -14,6 +14,7 @@ from django.conf import settings as django_settings
 
 from apps.exports import chromium_worker, renderer
 from apps.exports.exceptions import ExportFailed, ExportTimeout, ExportUnavailable, InvalidExport
+from apps.exports.policy import RequestPolicy
 
 
 def fake_worker(tmp_path: Path, body: str) -> Path:
@@ -91,8 +92,27 @@ def test_the_worker_receives_the_policy_and_the_page(use_worker, settings, tmp_p
     assert (seen["width_px"], seen["height_px"]) == (100, 100)
     assert seen["executable_path"] == "/opt/some/chrome" and seen["no_sandbox"] is True
     assert "http://allowed.test:8000" in seen["allowed_origins"]
-    assert seen["path_prefixes"] == ["/media/", "/static/"]
+    assert seen["path_prefixes"] == [
+        "/media/",
+        "/static/",
+        "/assets/",
+        "/designs/",
+        "/elements/",
+        "/fonts/",
+        "/templates/",
+    ]
     assert seen["timeout_s"] == 30
+
+
+def test_a_bucket_key_is_reachable_and_nothing_else_is(settings):
+    """Remote media storage keeps MEDIA_URL relative and writes the key at the bucket root."""
+    settings.EXPORT_ALLOWED_ORIGINS = ["https://bucket.example"]
+    settings.MEDIA_URL = "/media/"
+    policy = RequestPolicy.build(renderer.allowed_origins(), renderer.allowed_path_prefixes())
+    assert policy.evaluate("https://bucket.example/assets/owner/1.png").allowed
+    assert policy.evaluate("https://bucket.example/fonts/system/chivo/1.woff2").allowed
+    assert not policy.evaluate("https://bucket.example/elsewhere/1.png").allowed
+    assert not policy.evaluate("https://other.example/assets/owner/1.png").allowed
 
 
 def test_absolute_media_url_adds_its_origin(settings):
@@ -313,7 +333,15 @@ def test_the_image_worker_gets_the_render_page_and_the_payload_from_a_file(use_w
     assert seen["mode"] == "image" and seen["render_url"] == RENDER_URL
     assert seen["payload"] == {"document": {"pages": [{"id": "a"}]}, "page": "a", "multiplier": 2}
     assert "http://allowed.test:8000" in seen["allowed_origins"]
-    assert seen["path_prefixes"] == ["/media/", "/static/"]
+    assert seen["path_prefixes"] == [
+        "/media/",
+        "/static/",
+        "/assets/",
+        "/designs/",
+        "/elements/",
+        "/fonts/",
+        "/templates/",
+    ]
     assert "html_path" not in seen and "pdf_path" not in seen
     assert seen["timeout_s"] == 30
     renderer.render_image({"document": {}, "page": 0}, render_url=RENDER_URL, timeout=7.5)

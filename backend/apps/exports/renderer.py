@@ -202,8 +202,21 @@ def allowed_origins() -> list[str]:
     return origins
 
 
+# Remote media storage (S3 and the like) writes an upload's key straight into the bucket, so a file's URL
+# is `<media domain>/<key>` and not `<MEDIA_URL><key>`. These are the roots the upload_* callables use; the
+# policy has to admit them too, or a bucket-backed install has every picture and font a design references
+# blocked as a path outside `/media/` — and the export draws grey boxes in fallback fonts.
+MEDIA_KEY_ROOTS = ("assets/", "designs/", "elements/", "fonts/", "templates/")
+
+
 def allowed_path_prefixes() -> list[str]:
-    return [urlsplit(settings.MEDIA_URL).path or "/media/", urlsplit(settings.STATIC_URL).path or "/static/"]
+    media = urlsplit(settings.MEDIA_URL).path or "/media/"
+    prefixes = [media, urlsplit(settings.STATIC_URL).path or "/static/"]
+    for root in MEDIA_KEY_ROOTS:
+        prefix = f"/{root}"
+        if prefix not in prefixes:
+            prefixes.append(prefix)
+    return prefixes
 
 
 # ---- worker process ----------------------------------------------------------------------------
