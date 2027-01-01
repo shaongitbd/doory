@@ -1682,6 +1682,8 @@
   "history.editNotes": "Notizen bearbeiten",
   "history.editQRCode": "QR-Code bearbeiten",
   "history.editText": "Text bearbeiten",
+  "history.replaceText": "Text ersetzen",
+  "history.replaceAllText": "Gesamten Text ersetzen",
   "history.fillImageGridCell": "Bild zu Raster hinzufügen",
   "history.fitToPage": "An Seite anpassen",
   "history.flipCanvasHorizontal": "Seite horizontal spiegeln",

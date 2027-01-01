@@ -1682,6 +1682,8 @@
   "history.editNotes": "Edit notes",
   "history.editQRCode": "Edit QR code",
   "history.editText": "Edit text",
+  "history.replaceText": "Replace text",
+  "history.replaceAllText": "Replace all text",
   "history.fillImageGridCell": "Add image to grid",
   "history.fitToPage": "Fit to page",
   "history.flipCanvasHorizontal": "Flip page horizontally",

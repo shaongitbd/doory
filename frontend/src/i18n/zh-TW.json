@@ -1682,6 +1682,8 @@
   "history.editNotes": "編輯講者備註",
   "history.editQRCode": "編輯 QR Code",
   "history.editText": "編輯文字",
+  "history.replaceText": "取代文字",
+  "history.replaceAllText": "取代所有文字",
   "history.fillImageGridCell": "將圖片新增到網格",
   "history.fitToPage": "符合頁面大小",
   "history.flipCanvasHorizontal": "水平翻轉頁面",

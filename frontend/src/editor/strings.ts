@@ -1276,6 +1276,8 @@ const english = {
     paste: 'Paste',
     italic: 'Italic',
     editText: 'Edit text',
+    replaceText: 'Replace text',
+    replaceAllText: 'Replace all text',
     crop: 'Crop',
     bold: 'Bold',
     addImage: 'Add image',

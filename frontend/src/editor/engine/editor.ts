@@ -20,6 +20,7 @@ import { ImageGridApi, type CanvasImageFrame } from './api/imageGrids'
 import { TableApi } from './api/tables'
 import { PagesApi } from './api/pages'
 import { StyleApi } from './api/style'
+import { TextSearchApi } from './api/textSearch'
 import { ViewApi, type ViewportController } from './api/view'
 import { AssetManager } from './assets'
 import { type PageSize, findPageIndex, pageSize, replacePage, usedFonts } from './docOps'
@@ -119,6 +120,7 @@ export class EditorEngine implements PageCanvasHost {
   readonly tables: TableApi
   readonly arrange: ArrangeApi
   readonly style: StyleApi
+  readonly textSearch: TextSearchApi
   readonly pages: PagesApi
   readonly animation: AnimationApi
   readonly audio: AudioApi
@@ -168,6 +170,7 @@ export class EditorEngine implements PageCanvasHost {
     this.tables = new TableApi(this)
     this.arrange = new ArrangeApi(this)
     this.style = new StyleApi(this)
+    this.textSearch = new TextSearchApi(this)
     this.pages = new PagesApi(this)
     this.animation = new AnimationApi(this)
     this.audio = new AudioApi(this)
@@ -282,6 +285,10 @@ export class EditorEngine implements PageCanvasHost {
   setRemoteEditLocks(locks: ReadonlyMap<string, ReadonlySet<string>>): void {
     this.editLocks = locks
     for (const [id, view] of this.views) view.setEditLocks(locks.get(id) ?? NO_IDS)
+  }
+
+  isTextEditLocked(pageId: string, objectId: string): boolean {
+    return this.editLocks.get(pageId)?.has(objectId) ?? false
   }
 
   /** Leaves text editing on the active page. */

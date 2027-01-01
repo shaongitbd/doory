@@ -1682,6 +1682,8 @@
   "history.editNotes": "编辑演示备注",
   "history.editQRCode": "编辑二维码",
   "history.editText": "编辑文字",
+  "history.replaceText": "替换文字",
+  "history.replaceAllText": "替换所有文字",
   "history.fillImageGridCell": "将图片添加到网格",
   "history.fitToPage": "适应页面",
   "history.flipCanvasHorizontal": "水平翻转页面",
