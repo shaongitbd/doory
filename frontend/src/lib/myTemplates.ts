@@ -44,21 +44,34 @@ export function readMyTemplates(owner: string): MyTemplate[] {
   return parseMyTemplates(safeGetItem(myTemplatesKey(owner)))
 }
 
-/** The templates of every owner in this browser: their `idb://` files come from one shared store. */
-export function readAllMyTemplates(): MyTemplate[] {
-  return safeKeys()
-    .filter((key) => key.startsWith(myTemplatesKey('')))
-    .flatMap((key) => parseMyTemplates(safeGetItem(key)))
+/**
+ * The templates of every owner in this browser: their `idb://` files come from one shared store.
+ * Null when any stored value or template can't be read, because the files that one uses are then unknown.
+ */
+export function readAllMyTemplates(): MyTemplate[] | null {
+  const keys = safeKeys()
+  if (!keys) return null
+  const all: MyTemplate[] = []
+  for (const key of keys.filter((key) => key.startsWith(myTemplatesKey('')))) {
+    const stored = parseStoredList(safeGetItem(key))
+    if (!stored?.every(isMyTemplate)) return null
+    all.push(...stored)
+  }
+  return all
 }
 
 /** Parses a raw localStorage value; exported so the hook can memoise on the raw string. */
 export function parseMyTemplates(raw: string | null): MyTemplate[] {
-  if (!raw) return []
+  return parseStoredList(raw)?.filter(isMyTemplate) ?? []
+}
+
+function parseStoredList(raw: string | null): unknown[] | null {
+  if (!raw) return null
   try {
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed.filter(isMyTemplate) : []
+    return Array.isArray(parsed) ? parsed : null
   } catch {
-    return []
+    return null
   }
 }
 

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { Blob as NodeBlob } from 'node:buffer'
 import { IDBFactory } from 'fake-indexeddb'
 import { createBlankDocument } from '@/lib/document'
-import { removeMyTemplate, saveMyTemplate } from '@/lib/myTemplates'
+import { myTemplatesKey, removeMyTemplate, saveMyTemplate } from '@/lib/myTemplates'
 import { LocalRepository, openBrowserStore } from './repository'
 import { LocalStorageError, LocalStorageFullError } from './types'
 import { createMemoryStore, type LocalStore } from './store'
@@ -117,6 +117,38 @@ describe('LocalRepository assets', () => {
     removeMyTemplate(owner, saved.template.id)
     await repo.deleteAssetsIfUnused([ASSET_A])
     expect(await repo.getAsset(ASSET_A)).toBeNull()
+  })
+
+  it.each([
+    ['a truncated value', '{'],
+    ['a value that is not a list', '{}'],
+    ['a template without a title', JSON.stringify([{ id: 't1', document: docWithImages(ASSET_A), createdAt: 1 }])],
+  ])('keeps the assets while the templates of any owner cannot be read: %s', async (_case, raw) => {
+    window.localStorage.clear()
+    const repo = freshRepository()
+    await repo.putAsset({ id: ASSET_A, blob: blob(['a']), name: 'a', width: 1, height: 1 })
+    await repo.saveDesign({ id: 'd1', title: 'one', document: docWithImages(ASSET_A) })
+    expect(saveMyTemplate('guest', { title: 'mine', document: docWithImages(ASSET_B) }).ok).toBe(true)
+    window.localStorage.setItem(myTemplatesKey('user:u1'), raw)
+
+    await repo.deleteDesign('d1')
+    expect(await repo.getDesign('d1')).toBeNull()
+    expect(await repo.getAsset(ASSET_A)).not.toBeNull()
+
+    window.localStorage.removeItem(myTemplatesKey('user:u1'))
+    await repo.deleteAssetsIfUnused([ASSET_A])
+    expect(await repo.getAsset(ASSET_A)).toBeNull()
+  })
+
+  it('keeps the assets when the stored templates cannot be listed', async () => {
+    const repo = freshRepository()
+    await repo.putAsset({ id: ASSET_A, blob: blob(['a']), name: 'a', width: 1, height: 1 })
+    const blocked = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    await repo.deleteAssetsIfUnused([ASSET_A])
+    blocked.mockRestore()
+    expect(await repo.getAsset(ASSET_A)).not.toBeNull()
   })
 })
 

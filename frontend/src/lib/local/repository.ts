@@ -132,12 +132,18 @@ export class LocalRepository {
     if (design) await this.deleteAssetsIfUnused(collectLocalAssetIds(design.document))
   }
 
-  /** Removes the given assets unless a remaining local design or a personal template still references them. */
+  /**
+   * Removes the given assets unless a remaining local design or a personal template still references them.
+   * Removes none when a stored template can't be read, since it may be using them.
+   */
   async deleteAssetsIfUnused(assetIds: readonly string[]): Promise<void> {
     if (assetIds.length === 0) return
     const store = await this.store()
+    const designs = await store.listDesigns()
+    const templates = readAllMyTemplates()
+    if (!templates) return
     const stillUsed = new Set<string>()
-    for (const other of [...(await store.listDesigns()), ...readAllMyTemplates()]) collectLocalAssetIds(other.document).forEach((assetId) => stillUsed.add(assetId))
+    for (const other of [...designs, ...templates]) collectLocalAssetIds(other.document).forEach((assetId) => stillUsed.add(assetId))
     await Promise.all(assetIds.filter((assetId) => !stillUsed.has(assetId.toLowerCase())).map((assetId) => this.deleteAsset(assetId)))
   }
 

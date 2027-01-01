@@ -7,11 +7,12 @@ export function safeGetItem(key: string): string | null {
   }
 }
 
-export function safeKeys(): string[] {
+/** Null when the keys can't be read, which is not the same as there being none. */
+export function safeKeys(): string[] | null {
   try {
     return Object.keys(window.localStorage)
   } catch {
-    return []
+    return null
   }
 }
 
