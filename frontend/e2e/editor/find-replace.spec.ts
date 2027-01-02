@@ -1,4 +1,4 @@
-/** Foundation API coverage. The Find and replace panel is a later change. Run with VITE_E2E=true. */
+/** Foundation API coverage alongside find-replace-ui.spec.ts. Run with VITE_E2E=true. */
 import { readFile } from 'node:fs/promises'
 import { unzipSync } from 'fflate'
 import { expect, test, type Page } from '@playwright/test'
