@@ -302,11 +302,13 @@ export function TopBar({ start, end, onTitle, onPresent }: TopBarProps) {
   const editItems: MenuItem[] = [
     cmd('edit.undo'),
     cmd('edit.redo'),
+    cmd('view.findReplace'),
     { id: 'edit-history-sep', separator: true },
     ...contextMenuItems(editor, selection, false),
     ...(selection.ids.length > 0 ? [{ id: 'edit-selection-sep', separator: true }, cmd('edit.selectAll'), cmd('edit.deselect')] : []),
   ]
   const viewItems: MenuItem[] = [
+    ...(readOnly ? [cmd('view.findReplace')] : []),
     ...(readOnly
       ? []
       : [

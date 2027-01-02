@@ -20,6 +20,7 @@ import { ImageGridApi, type CanvasImageFrame } from './api/imageGrids'
 import { TableApi } from './api/tables'
 import { PagesApi } from './api/pages'
 import { StyleApi } from './api/style'
+import { TextSearchApi } from './api/textSearch'
 import { ViewApi, type ViewportController } from './api/view'
 import { AssetManager } from './assets'
 import { type PageSize, findPageIndex, pageSize, replacePage, usedFonts } from './docOps'
@@ -119,6 +120,7 @@ export class EditorEngine implements PageCanvasHost {
   readonly tables: TableApi
   readonly arrange: ArrangeApi
   readonly style: StyleApi
+  readonly textSearch: TextSearchApi
   readonly pages: PagesApi
   readonly animation: AnimationApi
   readonly audio: AudioApi
@@ -144,7 +146,6 @@ export class EditorEngine implements PageCanvasHost {
   private readonly unsubscribePresets: () => void
   private live: LiveSession | null = null
   private liveReadOnly = false
-  private editLocks: ReadonlyMap<string, ReadonlySet<string>> = new Map()
   /** Told when the user tries to edit text somebody else is editing (set by the live session). */
   editBlockedHandler: ((pageId: string, id: string) => void) | null = null
 
@@ -168,6 +169,7 @@ export class EditorEngine implements PageCanvasHost {
     this.tables = new TableApi(this)
     this.arrange = new ArrangeApi(this)
     this.style = new StyleApi(this)
+    this.textSearch = new TextSearchApi(this)
     this.pages = new PagesApi(this)
     this.animation = new AnimationApi(this)
     this.audio = new AudioApi(this)
@@ -280,8 +282,18 @@ export class EditorEngine implements PageCanvasHost {
 
   /** Objects (per page) whose text somebody else is editing: they cannot enter text editing here. */
   setRemoteEditLocks(locks: ReadonlyMap<string, ReadonlySet<string>>): void {
-    this.editLocks = locks
-    for (const [id, view] of this.views) view.setEditLocks(locks.get(id) ?? NO_IDS)
+    const previous = this.state.textEditLocks
+    if (locks.size === previous.size && [...locks].every(([pageId, ids]) => {
+      const before = previous.get(pageId)
+      return before?.size === ids.size && [...ids].every((id) => before.has(id))
+    })) return
+    const next = new Map([...locks].map(([pageId, ids]) => [pageId, new Set(ids)]))
+    this.store.setState({ textEditLocks: next })
+    for (const [id, view] of this.views) view.setEditLocks(next.get(id) ?? NO_IDS)
+  }
+
+  isTextEditLocked(pageId: string, objectId: string): boolean {
+    return this.state.textEditLocks.get(pageId)?.has(objectId) ?? false
   }
 
   /** Leaves text editing on the active page. */
@@ -407,7 +419,8 @@ export class EditorEngine implements PageCanvasHost {
     const page = this.getPage(pageId)
     if (!page) throw new Error(`Unknown page ${pageId}`)
     const view = new PageCanvas(this, page, this.pageSizeOf(pageId), container)
-    view.setEditLocks(this.editLocks.get(pageId) ?? NO_IDS)
+    view.setEditLocks(this.state.textEditLocks.get(pageId) ?? NO_IDS)
+    view.setSearchHighlight(this.textSearch.highlightFor(pageId))
     this.views.set(pageId, view)
     this.store.setState((s) => ({ loadingPages: [...s.loadingPages.filter((id) => id !== pageId), pageId] }))
     void view
@@ -745,6 +758,8 @@ export class EditorEngine implements PageCanvasHost {
   }
 
   private syncUi(state: EditorState, prev: EditorState): void {
+    if (prev.ui.panelId === 'find-replace' && state.ui.panelId !== 'find-replace') this.textSearch.highlight(null)
+    else if (state.doc !== prev.doc) this.textSearch.refreshHighlight()
     const tool = state.ui.spaceDown ? 'hand' : state.ui.tool
     const prevTool = prev.ui.spaceDown ? 'hand' : prev.ui.tool
     if (tool !== prevTool) for (const v of this.allViews()) v.setCursor(this.cursorFor(tool))
