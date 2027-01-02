@@ -88,7 +88,7 @@ function Sheet({ panel, onClose }: { panel: PanelDefinition; onClose: () => void
   const root = usePortalRoot()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    ref.current?.focus({ preventScroll: true })
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         e.stopPropagation()

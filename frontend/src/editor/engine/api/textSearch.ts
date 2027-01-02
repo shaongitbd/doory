@@ -1,5 +1,5 @@
 import type { EditorEngine } from '../editor'
-import { searchText, type TextMatch } from '../text/search'
+import { canReplaceTextMatch, searchText, type TextMatch } from '../text/search'
 import { replaceText } from '../text/replace'
 import { t } from '../../strings'
 import type { DocObject } from '@/types/document'
@@ -18,24 +18,32 @@ export class TextSearchApi {
   constructor(private readonly engine: EditorEngine) {}
 
   highlightFor(pageId: string): TextMatch | null {
-    return this.highlighted?.pageId === pageId ? this.highlighted : null
+    return this.highlighted?.pageId === pageId && this.targetFor(this.highlighted) ? this.highlighted : null
   }
 
   highlight(match: TextMatch | null): void {
-    this.highlighted = match
+    this.highlighted = match && this.targetFor(match) ? match : null
     for (const view of this.engine.allViews()) view.setSearchHighlight(this.highlightFor(view.pageId))
   }
 
-  /** Navigate without selecting the layer or entering text editing, so search keeps keyboard focus. */
-  reveal(match: TextMatch): boolean {
+  refreshHighlight(): void {
+    if (this.highlighted) this.highlight(this.highlighted)
+  }
+
+  private targetFor(match: TextMatch): DocObject | null {
     let objects = this.engine.getPage(match.pageId)?.objects ?? []
     let target: DocObject | undefined
     for (const id of match.objectPath) {
       target = objects.find((o) => o.id === id)
-      if (!target || target.visible === false) return false
+      if (!target || target.visible === false) return null
       objects = Array.isArray(target.objects) ? target.objects as DocObject[] : []
     }
-    if (!target || target.text !== match.source) return false
+    return target?.text === match.source && match.source.slice(match.start, match.end) === match.text ? target : null
+  }
+
+  /** Navigate without selecting the layer or entering text editing, so search keeps keyboard focus. */
+  reveal(match: TextMatch): boolean {
+    if (!this.targetFor(match)) return false
     this.engine.setActivePage(match.pageId)
     this.engine.view.scrollToPage(match.pageId, 'instant')
     this.highlight(match)
@@ -43,8 +51,7 @@ export class TextSearchApi {
   }
 
   private canReplace(match: TextMatch): boolean {
-    return !this.engine.readOnly && match.replaceable
-      && !match.objectPath.some((id) => this.engine.isTextEditLocked(match.pageId, id))
+    return canReplaceTextMatch(match, this.engine.readOnly, this.engine.state.textEditLocks)
   }
 
   find(query: string, options: FindTextOptions = {}): TextMatch[] {

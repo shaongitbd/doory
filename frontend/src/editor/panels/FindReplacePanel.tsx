@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useDocument, useEditor, useEditorState, usePortalRoot } from '../context'
 import type { FindTextOptions } from '../engine/api/textSearch'
-import type { TextMatch } from '../engine/text/search'
+import { canReplaceTextMatch, searchText, textCharacters, type TextMatch } from '../engine/text/search'
 import { t } from '../strings'
 import { Button, IconButton } from '../ui/Button'
 import styles from './FindReplacePanel.module.css'
@@ -14,7 +14,7 @@ export function FindReplacePanel() {
   const portal = usePortalRoot()
   const doc = useDocument()
   const readOnly = useEditorState((s) => s.readOnly)
-  const version = useEditorState((s) => s.selection.version)
+  const locks = useEditorState((s) => s.textEditLocks)
   const pageId = useEditorState((s) => s.activePageId)
   const focusRequest = useEditorState((s) => s.ui.findRequest)
   const [query, setQuery] = useState('')
@@ -28,10 +28,13 @@ export function FindReplacePanel() {
   const request = useRef(0)
   const scopedPage = scope === 'page' ? pageId : undefined
   const options = useMemo<FindTextOptions>(() => ({ scope, pageId: scopedPage, matchCase }), [scope, scopedPage, matchCase])
-  const matches = useMemo(() => editor.textSearch.find(query, options), [editor, query, options, doc, readOnly, version])
+  const matches = useMemo(() => searchText(doc, query, { pageId: scopedPage, matchCase }).map((match) =>
+    canReplaceTextMatch(match, readOnly, locks) ? match : { ...match, replaceable: false }), [doc, query, scopedPage, matchCase, readOnly, locks])
   const position = Math.min(index, Math.max(0, matches.length - 1))
   const active = matches[position]
   const available = matches.filter((m) => m.replaceable).length
+  const before = active ? textCharacters(active.source.slice(0, active.start)).slice(-35).join('') : ''
+  const after = active ? textCharacters(active.source.slice(active.end)).slice(0, 35).join('') : ''
 
   useEffect(() => {
     input.current?.focus({ preventScroll: true })
@@ -115,7 +118,7 @@ export function FindReplacePanel() {
       </div>
       {active ? <div className={styles.result} data-testid="find-replace-result">
         <small>{t.findReplace.page} {doc.pages.findIndex((p) => p.id === active.pageId) + 1}</small>
-        <p>{active.source.slice(Math.max(0, active.start - 35), active.start)}<mark>{active.text}</mark>{active.source.slice(active.end, active.end + 35)}</p>
+        <p>{before}<mark>{active.text}</mark>{after}</p>
       </div> : null}
       <label className={styles.field}>
         <span>{t.findReplace.replaceWith}</span>

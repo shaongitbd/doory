@@ -44,7 +44,8 @@ export function useKeyboardShortcuts(engine: EditorEngine, rootRef: RefObject<HT
 
       for (const cmd of commands.list()) {
         if (!cmd.shortcut || cmd.displayOnly || !matchesShortcut(e, cmd.shortcut)) continue
-        if (editable && !(fabricText && cmd.whileEditing)) continue
+        // Find belongs to the editor even while a panel's text field has focus.
+        if (editable && !(fabricText && cmd.whileEditing) && cmd.id !== 'view.findReplace') continue
         // Plain-key shortcuts must not hijack buttons/menus that use Enter/Escape themselves.
         if (!editable && (e.key === 'Enter') && (target.tagName === 'BUTTON' || target.getAttribute('role'))) continue
         if (!isCommandEnabled(cmd, { editor: engine, state: engine.state })) continue

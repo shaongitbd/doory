@@ -20,6 +20,12 @@ export interface TextMatch {
   replaceable: boolean
 }
 
+export type TextEditLocks = ReadonlyMap<string, ReadonlySet<string>>
+
+export function canReplaceTextMatch(match: TextMatch, readOnly: boolean, locks: TextEditLocks): boolean {
+  return !readOnly && match.replaceable && !match.objectPath.some((id) => locks.get(match.pageId)?.has(id))
+}
+
 export function isSearchableText(object: DocObject): object is DocObject & { text: string } {
   return ['text', 'itext', 'textbox'].includes(object.type.toLowerCase().replace(/-/g, '')) && typeof object.text === 'string'
 }

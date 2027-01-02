@@ -8,6 +8,7 @@ import type { AssetRef, EditorMode, SaveState } from '@/types/adapter'
 import type { DocObject, DoryDocument } from '@/types/document'
 import type { ToolId } from '../engine/pageCanvas'
 import type { ZoomMode } from '../engine/zoom'
+import type { TextEditLocks } from '../engine/text/search'
 
 export interface SelectionBounds {
   x: number
@@ -131,6 +132,8 @@ export interface EditorState {
   readOnly: boolean
   activePageId: string
   selection: SelectionState
+  /** Remote editing permissions are view state, never saved into the document or preferences. */
+  textEditLocks: TextEditLocks
   zoom: number
   zoomMode: ZoomMode
   history: HistoryStatus
@@ -222,6 +225,7 @@ export function createEditorStore(init: StoreInit): EditorStore {
     readOnly,
     activePageId: init.doc.pages[0].id,
     selection: EMPTY_SELECTION,
+    textEditLocks: new Map(),
     zoom: 1,
     zoomMode: 'fit-page',
     history: { canUndo: false, canRedo: false, undoLabel: null, redoLabel: null },
