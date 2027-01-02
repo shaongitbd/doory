@@ -2,6 +2,7 @@ import type { EditorEngine } from '../editor'
 import { searchText, type TextMatch } from '../text/search'
 import { replaceText } from '../text/replace'
 import { t } from '../../strings'
+import type { DocObject } from '@/types/document'
 
 export interface FindTextOptions {
   /** Defaults to the whole design. A page scope defaults to the active page. */
@@ -12,7 +13,34 @@ export interface FindTextOptions {
 
 /** Search is read-only. Mutations revalidate text and permissions against the current document. */
 export class TextSearchApi {
+  private highlighted: TextMatch | null = null
+
   constructor(private readonly engine: EditorEngine) {}
+
+  highlightFor(pageId: string): TextMatch | null {
+    return this.highlighted?.pageId === pageId ? this.highlighted : null
+  }
+
+  highlight(match: TextMatch | null): void {
+    this.highlighted = match
+    for (const view of this.engine.allViews()) view.setSearchHighlight(this.highlightFor(view.pageId))
+  }
+
+  /** Navigate without selecting the layer or entering text editing, so search keeps keyboard focus. */
+  reveal(match: TextMatch): boolean {
+    let objects = this.engine.getPage(match.pageId)?.objects ?? []
+    let target: DocObject | undefined
+    for (const id of match.objectPath) {
+      target = objects.find((o) => o.id === id)
+      if (!target || target.visible === false) return false
+      objects = Array.isArray(target.objects) ? target.objects as DocObject[] : []
+    }
+    if (!target || target.text !== match.source) return false
+    this.engine.setActivePage(match.pageId)
+    this.engine.view.scrollToPage(match.pageId, 'instant')
+    this.highlight(match)
+    return true
+  }
 
   private canReplace(match: TextMatch): boolean {
     return !this.engine.readOnly && match.replaceable

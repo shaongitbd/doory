@@ -415,6 +415,7 @@ export class EditorEngine implements PageCanvasHost {
     if (!page) throw new Error(`Unknown page ${pageId}`)
     const view = new PageCanvas(this, page, this.pageSizeOf(pageId), container)
     view.setEditLocks(this.editLocks.get(pageId) ?? NO_IDS)
+    view.setSearchHighlight(this.textSearch.highlightFor(pageId))
     this.views.set(pageId, view)
     this.store.setState((s) => ({ loadingPages: [...s.loadingPages.filter((id) => id !== pageId), pageId] }))
     void view

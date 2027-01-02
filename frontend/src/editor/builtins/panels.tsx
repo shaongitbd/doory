@@ -20,6 +20,7 @@ const AnimatePanel = loadable(() => import('../panels/AnimatePanel').then((m) =>
 const AudioPanel = loadable(() => import('../panels/AudioPanel').then((m) => m.AudioPanel))
 const VideosPanel = loadable(() => import('../panels/VideosPanel').then((m) => m.VideosPanel))
 const CommentsPanel = loadable(() => import('../panels/CommentsPanel').then((m) => m.CommentsPanel))
+const FindReplacePanel = loadable(() => import('../panels/FindReplacePanel').then((m) => m.FindReplacePanel))
 
 /** Rail icons: lucide at 20 px, so the rail reads as one set. */
 const icon = (Glyph: typeof Type) => <Glyph size={20} strokeWidth={1.8} aria-hidden="true" />
@@ -30,6 +31,8 @@ const icon = (Glyph: typeof Type) => <Glyph size={20} strokeWidth={1.8} aria-hid
  * and stays open while things are added from it. Comments is an icon at the right end of the top bar.
  */
 export function registerBuiltinPanels(): void {
+  registerPanel(writableMetadata({ id: 'find-replace', get label() { return t.findReplace.title }, icon: icon(Type), order: 95,
+    slot: 'menu', placement: 'sidebar', readOnly: true, component: FindReplacePanel, preload: FindReplacePanel.preload }))
   const editable = ({ state }: { state: { readOnly: boolean } }): boolean => !state.readOnly
   registerPanel(writableMetadata({ id: 'templates', get label() { return t.rail.templates }, icon: icon(LayoutTemplate), order: 5, placement: 'sidebar', component: TemplatesPanel, preload: TemplatesPanel.preload, requires: editable }))
   registerPanel(writableMetadata({ id: 'text', get label() { return t.rail.text }, icon: icon(Type), order: 10, placement: 'drawer', component: TextDrawer, requires: editable, shortcut: 'T' }))

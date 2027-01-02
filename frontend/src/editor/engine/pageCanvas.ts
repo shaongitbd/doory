@@ -51,6 +51,8 @@ import { type ResizeDrag, type SnapGuide, type SpacingHint, computeResizeSnap, c
 import { continueList, renumber } from './text/lists'
 import { t as strings } from '../strings'
 import type { CanvasImageFrame } from './api/imageGrids'
+import type { TextMatch } from './text/search'
+import { drawSearchHighlight } from './text/searchHighlight'
 
 export type ToolId = 'select' | 'hand' | 'text'
 
@@ -146,6 +148,12 @@ export function objectRect(o: FabricObject): Rect {
 }
 
 export class PageCanvas {
+  private searchMatch: TextMatch | null = null
+
+  setSearchHighlight(match: TextMatch | null): void {
+    this.searchMatch = match
+    this.invalidateOverlay()
+  }
   readonly canvas: Canvas
   readonly tableEditing: TableEditing
   readonly pageId: string
@@ -1282,6 +1290,7 @@ export class PageCanvas {
     this.drawPlaceholders(ctx, px)
     this.drawImageGrids(ctx, px)
     this.tableEditing.draw(ctx, px)
+    if (this.searchMatch) drawSearchHighlight(ctx, this.canvas.getObjects(), this.searchMatch, theme.selection, px)
 
     ctx.strokeStyle = theme.guide
     ctx.fillStyle = theme.guide

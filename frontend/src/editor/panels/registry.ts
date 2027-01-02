@@ -37,8 +37,8 @@ export interface PanelDefinition {
   width?: number
   /** Shortcut hint for the tooltip. */
   shortcut?: string
-  /** `tools`: an entry in the rail (default). `end`: an icon button at the right end of the top bar. */
-  slot?: 'tools' | 'end'
+  /** Buttons use the rail (`tools`, default) or top bar (`end`). Menu panels are opened by commands. */
+  slot?: 'tools' | 'end' | 'menu'
   /** Starts downloading the panel's code (lazy panels); its button calls it when it is hovered or focused. */
   preload?(): void
   /** Also offered while the design is open view-only or comment-only (a shared link), e.g. Comments. */

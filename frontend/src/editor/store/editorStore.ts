@@ -75,6 +75,8 @@ export interface CropState {
 }
 
 export interface UiState {
+  /** Refocuses the search field when its command is invoked again. Never persisted. */
+  findRequest?: number
   /** Open left panel id, or null when collapsed. */
   panelId: string | null
   tool: ToolId

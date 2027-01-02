@@ -61,6 +61,11 @@ function toggleUnderline(e: EditorEngine): void {
 }
 
 export function registerBuiltinCommands(): void {
+  registerCommand(writableMetadata({ id: 'view.findReplace', get label() { return t.findReplace.title }, shortcut: 'Mod+F', whileEditing: true,
+    get group() { return t.cmdGroup.edit }, icon: <Replace size={18} />, run: (e) => {
+      e.stopEditingText()
+      e.patchUi({ panelId: 'find-replace', findRequest: (e.state.ui.findRequest ?? 0) + 1 })
+    } }))
   const nudge = (id: string, key: string, dx: number, dy: number): void => {
     registerCommand(writableMetadata({ id, get label() { return t.cmd.nudge(Math.abs(dx || dy)) }, shortcut: key, get group() { return t.cmdGroup.move }, run: (e) => e.arrange.nudge(dx, dy), enabled: ({ state }) => state.selection.ids.length > 0 && !state.selection.editing }))
   }

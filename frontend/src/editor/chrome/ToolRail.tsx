@@ -41,7 +41,7 @@ export function ToolRail({ edge }: { edge: 'side' | 'bottom' }) {
   const compact = useEditorState((s) => s.ui.compact)
   const visible = useVisiblePanels()
   const { openId, toggle } = useOpenTool()
-  const tools = visible.filter((p) => p.slot !== 'end' && (!readOnly || p.readOnly))
+  const tools = visible.filter((p) => (p.slot === undefined || p.slot === 'tools') && (!readOnly || p.readOnly))
   if (tools.length === 0 || compact !== (edge === 'bottom')) return null
   return (
     <nav className={styles.rail} data-orientation={edge === 'bottom' ? 'horizontal' : 'vertical'} aria-label={t.chrome.tools} data-testid="ed-tool-rail">
